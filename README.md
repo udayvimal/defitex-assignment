@@ -17,8 +17,8 @@
 
 | | Link |
 |---|---|
-| 🌐 **Live App** | `https://<your-app>.vercel.app` *(add after deploy)* |
-| 📘 **API Health** | `https://<your-api>.onrender.com/health` |
+| 🌐 **Live App** | https://frontend-zeta-plum-21.vercel.app |
+| 📘 **API Health** | https://defitex-hiring-desk-api-production.up.railway.app/health |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
 | ⚖ **Key Choices** | [CHOICES.md](CHOICES.md) |
@@ -166,7 +166,7 @@ The deterministic safety properties are also covered by pytest (no LLM needed): 
 ## Verify It Yourself
 
 ```bash
-API=https://<your-api>.onrender.com     # or http://localhost:8000
+API=https://defitex-hiring-desk-api-production.up.railway.app     # or http://localhost:8000
 
 # Health: DB, record counts, LLM readiness
 curl $API/health
@@ -340,7 +340,7 @@ Render → the service → **Environment** → `CORS_ALLOWED_ORIGINS` = the Verc
 ### Verify Production Deployment
 
 ```bash
-curl https://<your-api>.onrender.com/health
+curl https://defitex-hiring-desk-api-production.up.railway.app/health
 # → {"status":"ok", … "counts":{"jobs":6,"candidates":49}, "llm":{"provider":"groq","configured":true}}
 ```
 
