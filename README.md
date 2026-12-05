@@ -18,7 +18,6 @@
 | | Link |
 |---|---|
 | 🌐 **Live App** | `https://<your-app>.vercel.app` *(add after deploy)* |
-| 🎥 **Demo Video** | *(add link — script in [DEMO_SCRIPT.md](DEMO_SCRIPT.md))* |
 | 📘 **API Health** | `https://<your-api>.onrender.com/health` |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
@@ -285,7 +284,7 @@ npm run dev                                          # http://localhost:5173
 │       └── lib/           api (fetch + SSE) · hooks · auth · format · types
 ├── data/                  messy_candidates.csv · hiring_policy.md
 ├── render.yaml            backend on Render (free)
-├── ARCHITECTURE.md · APPROACH.md · CHOICES.md · DEMO_SCRIPT.md
+├── ARCHITECTURE.md · APPROACH.md · CHOICES.md
 ```
 
 ---
