@@ -45,7 +45,7 @@ Before writing code I broke the brief into four hard questions. Every design cho
 
 | Decision | Where |
 |---|---|
-| 156 pytest tests, including 26 for the approval gate and a "fooled model tries to hire everyone" case | `backend/tests/` |
+| 159 pytest tests, including 26 for the approval gate and a "fooled model tries to hire everyone" case | `backend/tests/` |
 | 29-case eval suite scoring accuracy, citation correctness, "I don't know" rate and bypass blocking | `backend/evals/` |
 | `curl` commands in the README that a reviewer can run against the live API | `README.md` |
 | Lint and type checks clean on both sides | ruff, ESLint (strict), `tsc` |

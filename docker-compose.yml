@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: backend/.env   # optional: put LLM_API_KEY=... here to enable the assistant
+        required: false
+    environment:
+      DJANGO_DEBUG: "false"
+      DATABASE_URL: sqlite:////data/db.sqlite3
+    volumes:
+      - db:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db:

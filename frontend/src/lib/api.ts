@@ -1,4 +1,6 @@
-export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "http://localhost:8000";
+// Dev server talks to Django on :8000; a production build is served by Django itself, so same origin.
+export const API_URL =
+  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 const TOKEN_KEY = "hd.token";
 

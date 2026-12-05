@@ -10,7 +10,7 @@
 [![Django](https://img.shields.io/badge/Django-5.2_+_DRF-092E20?style=flat-square&logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![React](https://img.shields.io/badge/React-19_+_Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![Groq](https://img.shields.io/badge/LLM-Groq_gpt--oss--120b-F55036?style=flat-square)](https://groq.com/)
-[![Tests](https://img.shields.io/badge/pytest-156_passing-2ea44f?style=flat-square)](backend/tests)
+[![Tests](https://img.shields.io/badge/pytest-159_passing-2ea44f?style=flat-square)](backend/tests)
 [![Lint](https://img.shields.io/badge/lint-ruff_+_eslint_clean-4B32C3?style=flat-square)](#quality-gates)
 
 ### 🔗 Deliverable Links
@@ -26,6 +26,27 @@
 **Demo logins** (password `demo1234`): **riya** recruiter · **meera** recruiter · **arjun** hiring manager · **guest** viewer
 
 </div>
+
+---
+
+## Run it (one command)
+
+```bash
+git clone <this-repo> && cd <this-repo>
+docker compose up --build        # → open http://localhost:8000
+```
+
+**No Docker?**
+
+```bash
+python run.py                    # → open http://localhost:8000
+```
+
+`run.py` creates a virtualenv, installs dependencies, builds the frontend, migrates, seeds demo data and starts the server. It is safe to re-run.
+
+Then add your free Groq key ([console.groq.com/keys](https://console.groq.com/keys)) as `LLM_API_KEY=...` in `backend/.env` (`run.py` creates it; with Docker, copy `backend/.env.example` first) and restart to enable the assistant. Everything else works without it.
+
+**Requirements:** Docker, *or* Python 3.10+ (and Node 20+ only if the frontend needs building, which it does on the first `run.py`).
 
 ---
 
@@ -276,7 +297,7 @@ npm run dev                                          # http://localhost:5173
 │   ├── agent/             llm.py · tools.py · loop.py · prompts/system.md
 │   ├── actions/           PendingAction state machine, approve/reject/undo, AuditLog
 │   ├── evals/             golden.json (29 cases) · run_evals.py
-│   └── tests/             156 pytest tests
+│   └── tests/             159 pytest tests
 ├── frontend/
 │   └── src/
 │       ├── pages/         Candidates · Pipeline · Jobs · Import · Policies · Activity · Login
@@ -284,6 +305,7 @@ npm run dev                                          # http://localhost:5173
 │       └── lib/           api (fetch + SSE) · hooks · auth · format · types
 ├── data/                  messy_candidates.csv · hiring_policy.md
 ├── render.yaml            backend on Render (free)
+├── run.py · Dockerfile · docker-compose.yml   one-command run
 ├── ARCHITECTURE.md · APPROACH.md · CHOICES.md
 ```
 
@@ -342,7 +364,7 @@ curl https://<your-api>.onrender.com/health
 ## Quality Gates
 
 ```bash
-cd backend  && pytest                  # → 156 passed
+cd backend  && pytest                  # → 159 passed
 cd backend  && ruff check . && ruff format --check .
 cd frontend && npm run lint && npm run typecheck && npm run build
 ```

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.db import connection
+from django.http import FileResponse, HttpResponse
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -76,3 +77,15 @@ class Pagination(PageNumberPagination):
     page_size = 25
     page_size_query_param = "page_size"
     max_page_size = 200
+
+
+def spa(request):
+    """Serve the React app for any non-API route so client-side routing works on reload."""
+    index = settings.FRONTEND_DIST / "index.html"
+    if not index.is_file():
+        return HttpResponse(
+            "Frontend not built. Run `python run.py` or `cd frontend && npm install && npm run build`.",
+            status=503,
+            content_type="text/plain",
+        )
+    return FileResponse(index.open("rb"), content_type="text/html")

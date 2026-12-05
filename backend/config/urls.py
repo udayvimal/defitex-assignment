@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
 from actions import views as action_views
@@ -26,4 +26,5 @@ urlpatterns = [
     path("api/agent/chat/", agent_views.chat),
     path("api/agent/chat/stream/", agent_views.chat_stream),
     path("api/", include(router.urls)),
+    re_path(r"^(?!api/|admin/|static/).*$", core_views.spa),
 ]
