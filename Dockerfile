@@ -17,4 +17,4 @@ COPY data/ /app/data/
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 RUN DJANGO_DEBUG=false python manage.py collectstatic --noinput -v 0
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo && exec gunicorn config.wsgi --worker-class gthread --threads 4 --timeout 120 --bind 0.0.0.0:${PORT:-8000}"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo && exec gunicorn config.wsgi --worker-class gthread --threads 4 --timeout 120 --bind [::]:${PORT:-8000}"]
