@@ -88,6 +88,7 @@ def update_candidate(
     enforce_transitions: bool = True,
     action: str = AuditLog.Action.UPDATE,
     undo_of: AuditLog | None = None,
+    pending_action=None,
 ) -> tuple[Candidate, AuditLog | None]:
     """Apply a partial update. Returns (candidate, audit entry or None if nothing changed).
 
@@ -140,7 +141,7 @@ def update_candidate(
         entity_label=candidate.full_name,
         before={f: before[f] for f in changed + ["version"]},
         after={f: after[f] for f in changed + ["version"]},
-        undo_of=undo_of,
+        undo_of=undo_of, pending_action=pending_action,
     )
     return candidate, audit
 

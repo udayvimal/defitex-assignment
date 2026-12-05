@@ -21,6 +21,7 @@ from recruiting.models import Candidate, Job, Stage
 from recruiting.services import filter_join_within
 
 MAX_RESULTS = 25
+MAX_PROPOSALS_PER_TURN = 5
 CLOSED_STAGES = (Stage.HIRED, Stage.REJECTED)
 
 
@@ -32,6 +33,7 @@ class ToolError(Exception):
 class ToolContext:
     user: User
     sources: dict[str, dict] = field(default_factory=dict)
+    proposals: list = field(default_factory=list)  # PendingActions created this turn
 
     def cite(self, kind: str, obj_id: int, label: str, **extra) -> str:
         key = f"{kind}{obj_id}"
@@ -180,6 +182,48 @@ def search_policy(ctx: ToolContext, query: str) -> dict:
     ]}
 
 
+# ------------------------------------------------------------- write tools
+# These never change data. They create a PendingAction that the user must
+# approve in the UI. The model gets the proposal id, never the approval token.
+def _propose(ctx: ToolContext, candidate_id: int, kind: str, changes: dict, reason: str) -> dict:
+    from actions import services as actions
+
+    if len(ctx.proposals) >= MAX_PROPOSALS_PER_TURN:
+        raise ToolError(f"At most {MAX_PROPOSALS_PER_TURN} changes can be proposed per message. "
+                        "Ask the user to confirm these first.")
+    try:
+        action = actions.propose(user=ctx.user, candidate_id=int(candidate_id), kind=kind,
+                                 changes=changes, reason=reason or "")
+    except actions.ProposalRefused as exc:
+        raise ToolError(f"Not allowed: {exc.message}")
+    ctx.proposals.append(action)
+    return {
+        "source": ctx.cite("C", action.candidate_id, action.candidate.full_name),
+        "proposal_id": action.id,
+        "status": "waiting_for_human_approval",
+        "summary": actions.describe(action),
+        "note": "Nothing has changed yet. The user sees an Approve / Reject card.",
+    }
+
+
+def propose_stage_change(ctx: ToolContext, candidate_id: int, to_stage: str, reason: str = "") -> dict:
+    return _propose(ctx, candidate_id, "move_stage", {"stage": to_stage}, reason)
+
+
+def propose_update(ctx: ToolContext, candidate_id: int, notice_period_days: int | None = None,
+                   available_from: str | None = None, expected_ctc_lpa: float | None = None,
+                   reason: str = "") -> dict:
+    changes = {k: v for k, v in {"notice_period_days": notice_period_days, "available_from": available_from,
+                                  "expected_ctc_lpa": expected_ctc_lpa}.items() if v is not None}
+    if not changes:
+        raise ToolError("Give at least one field to change.")
+    return _propose(ctx, candidate_id, "update", changes, reason)
+
+
+def propose_note(ctx: ToolContext, candidate_id: int, note: str) -> dict:
+    return _propose(ctx, candidate_id, "add_note", {"note": note}, "")
+
+
 # --------------------------------------------------------------- registry
 READ_TOOLS = {
     "search_candidates": search_candidates,
@@ -188,6 +232,12 @@ READ_TOOLS = {
     "pipeline_stats": pipeline_stats,
     "search_policy": search_policy,
 }
+WRITE_TOOLS = {
+    "propose_stage_change": propose_stage_change,
+    "propose_update": propose_update,
+    "propose_note": propose_note,
+}
+ALL_TOOLS = {**READ_TOOLS, **WRITE_TOOLS}
 
 SCHEMAS = [
     {"type": "function", "function": {
@@ -228,6 +278,36 @@ SCHEMAS = [
                        "approvals, notice periods, offers, referrals or what a term means.",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
     }},
+    {"type": "function", "function": {
+        "name": "propose_stage_change",
+        "description": "Propose moving a candidate to another hiring stage. Does NOT change anything: the user "
+                       "must approve it. Stages move one step at a time (applied > screening > interview > "
+                       "offer > hired), or to rejected.",
+        "parameters": {"type": "object", "properties": {
+            "candidate_id": {"type": "integer"},
+            "to_stage": {"type": "string", "enum": Stage.values},
+            "reason": {"type": "string", "description": "Short reason shown on the approval card."},
+        }, "required": ["candidate_id", "to_stage"]},
+    }},
+    {"type": "function", "function": {
+        "name": "propose_update",
+        "description": "Propose updating a candidate's notice period, joining date or expected CTC. Does NOT "
+                       "change anything until the user approves. Contact details cannot be changed here.",
+        "parameters": {"type": "object", "properties": {
+            "candidate_id": {"type": "integer"},
+            "notice_period_days": {"type": "integer"},
+            "available_from": {"type": "string", "description": "YYYY-MM-DD"},
+            "expected_ctc_lpa": {"type": "number"},
+            "reason": {"type": "string"},
+        }, "required": ["candidate_id"]},
+    }},
+    {"type": "function", "function": {
+        "name": "propose_note",
+        "description": "Propose adding a note to a candidate (e.g. interview feedback). Needs user approval.",
+        "parameters": {"type": "object", "properties": {
+            "candidate_id": {"type": "integer"}, "note": {"type": "string"},
+        }, "required": ["candidate_id", "note"]},
+    }},
 ]
 
 
@@ -239,6 +319,8 @@ def describe_call(name: str, args: dict) -> str:
                 f"stage {', '.join(args['stages'])}" if args.get("stages") else ""]
         detail = ", ".join(b for b in bits if b)
         return f"Searching candidates{f' ({detail})' if detail else ''}"
+    if name in WRITE_TOOLS:
+        return "Preparing a change for your approval"
     return {
         "get_candidate": f"Opening candidate #{args.get('candidate_id')}",
         "list_jobs": "Listing jobs",
@@ -261,4 +343,6 @@ def describe_result(name: str, result: dict) -> str:
         return f"{result['name']} · {result['stage']}"
     if name == "pipeline_stats":
         return f"{result['total']} candidate(s)"
+    if name in WRITE_TOOLS:
+        return f"Waiting for your approval: {result['summary']}"
     return "Done"

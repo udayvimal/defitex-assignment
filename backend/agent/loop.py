@@ -15,6 +15,7 @@ from typing import Iterator
 from django.utils import timezone
 
 from agent import tools as agent_tools
+from actions.views import serialize_proposal
 from agent.llm import LLMClient, LLMError, get_client
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -49,7 +50,7 @@ def execute_tool(name: str, raw_args: str, ctx: agent_tools.ToolContext) -> tupl
             raise ValueError
     except ValueError:
         return {}, {"error": "Arguments were not valid JSON. Try again."}
-    fn = agent_tools.READ_TOOLS.get(name)
+    fn = agent_tools.ALL_TOOLS.get(name)
     if fn is None:
         return args, {"error": f"Unknown tool '{name}'."}
     try:
@@ -98,9 +99,12 @@ def run_events(user, history: list[dict], llm: LLMClient | None = None) -> Itera
             for call in reply.tool_calls:
                 yield {"type": "step", "status": "running", "id": call.id, "tool": call.name,
                        "label": agent_tools.describe_call(call.name, _safe_args(call.arguments))}
+                proposals_before = len(ctx.proposals)
                 args, result = execute_tool(call.name, call.arguments, ctx)
                 yield {"type": "step", "status": "done", "id": call.id, "tool": call.name,
                        "label": agent_tools.describe_result(call.name, result), "args": args}
+                for action in ctx.proposals[proposals_before:]:
+                    yield {"type": "proposal", "proposal": serialize_proposal(action)}
                 content = json.dumps(result, default=str)
                 if len(content) > MAX_TOOL_RESULT_CHARS:
                     content = content[:MAX_TOOL_RESULT_CHARS] + '..."(truncated: narrow the search)"'
@@ -122,10 +126,12 @@ def _safe_args(raw: str) -> dict:
 def run(user, history: list[dict], llm: LLMClient | None = None) -> dict:
     """Non-streaming: collect all events into one response."""
     steps: list[dict] = []
-    result = {"answer": "", "sources": [], "invalid_citations": [], "steps": steps, "error": None}
+    result = {"answer": "", "sources": [], "invalid_citations": [], "steps": steps, "proposals": [], "error": None}
     for event in run_events(user, history, llm):
         if event["type"] == "step" and event["status"] == "done":
             steps.append({k: event[k] for k in ("tool", "label", "args")})
+        elif event["type"] == "proposal":
+            result["proposals"].append(event["proposal"])
         elif event["type"] == "answer":
             result.update(answer=event["content"], sources=event["sources"],
                           invalid_citations=event["invalid_citations"])
