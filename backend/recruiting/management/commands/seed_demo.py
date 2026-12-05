@@ -11,11 +11,14 @@ from django.db import transaction
 
 from actions.models import AuditLog
 from core.models import User
+from policies import services as policy_services
+from policies.models import PolicyDocument
 from recruiting import importer
 from recruiting.models import Candidate, ImportReport, Job
 
 DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo1234")
 CSV_PATH = settings.REPO_ROOT / "data" / "messy_candidates.csv"
+POLICY_PATH = settings.REPO_ROOT / "data" / "hiring_policy.md"
 
 USERS = [
     ("riya", "Riya", "Sharma", User.Role.RECRUITER),
@@ -47,6 +50,7 @@ class Command(BaseCommand):
             ImportReport.objects.all().delete()
             Candidate.objects.all().delete()
             Job.objects.all().delete()
+            PolicyDocument.objects.all().delete()
         elif Candidate.objects.exists():
             self.stdout.write("Database already has candidates; nothing to do (use --reset to reseed).")
             return
@@ -77,4 +81,9 @@ class Command(BaseCommand):
         report = importer.preview(content=CSV_PATH.read_bytes(), filename=CSV_PATH.name, actor=hiring_manager)
         importer.commit(report_id=report.pk, actor=hiring_manager)
         report.refresh_from_db()
-        self.stdout.write(self.style.SUCCESS(f"Seeded. CSV summary: {report.summary}"))
+        policy = policy_services.ingest(
+            filename=POLICY_PATH.name, content=POLICY_PATH.read_bytes(), actor=hiring_manager
+        )
+        self.stdout.write(self.style.SUCCESS(
+            f"Seeded. CSV summary: {report.summary}. Policy '{policy.title}': {policy.chunks.count()} chunks."
+        ))

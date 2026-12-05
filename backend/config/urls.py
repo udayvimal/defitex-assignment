@@ -3,12 +3,14 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from core import views as core_views
+from policies import views as policy_views
 from recruiting import views as recruiting_views
 
 router = DefaultRouter()
 router.register("jobs", recruiting_views.JobViewSet, basename="job")
 router.register("candidates", recruiting_views.CandidateViewSet, basename="candidate")
 router.register("imports", recruiting_views.ImportViewSet, basename="import")
+router.register("policies", policy_views.PolicyViewSet, basename="policy")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
