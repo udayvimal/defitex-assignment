@@ -27,8 +27,8 @@
 
 ```
 +-------------------------+        HTTPS / JSON + SSE        +-------------------------------+
-|  React SPA (Vercel)     | -------------------------------> |  Django + DRF (Render)        |
-|  tables · board · chat  | <------------------------------- |                               |
+|  React SPA (built,      | -------------------------------> |  Django + DRF (Render)        |
+|  served by Django)      | <------------------------------- |                               |
 +-------------------------+                                  |  core       roles, rules      |
                                                              |  recruiting single write path |
                                                              |  policies   chunks + BM25     |

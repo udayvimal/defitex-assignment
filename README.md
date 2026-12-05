@@ -17,8 +17,8 @@
 
 | | Link |
 |---|---|
-| 🌐 **Live App** | `https://<your-app>.vercel.app` *(add after deploy)* |
-| 📘 **API Health** | `https://<your-api>.onrender.com/health` |
+| 🌐 **Live App** | `https://<your-app>.onrender.com` *(add after deploy)* |
+| 📘 **API Health** | `https://<your-app>.onrender.com/health` |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
 | ⚖ **Key Choices** | [CHOICES.md](CHOICES.md) |
@@ -166,7 +166,7 @@ The deterministic safety properties are also covered by pytest (no LLM needed): 
 ## Verify It Yourself
 
 ```bash
-API=https://<your-api>.onrender.com     # or http://localhost:8000
+API=https://<your-app>.onrender.com     # or http://localhost:8000
 
 # Health: DB, record counts, LLM readiness
 curl $API/health
@@ -313,25 +313,18 @@ npm run dev                                          # http://localhost:5173
 
 ## Deployment
 
-### Backend → Render
+### Render (one service: app + API)
 
-1. Create a free Postgres on **Neon** and copy its connection string (Render's free Postgres expires after 30 days).
-2. Render → **New → Blueprint** → pick this repo (uses `render.yaml`).
-3. Set the secret env vars: `DATABASE_URL`, `LLM_API_KEY`, `CORS_ALLOWED_ORIGINS=https://<your-app>.vercel.app`.
-4. Deploy. The start command runs migrations and seeds the demo data once.
+1. Render → **New → Blueprint** → pick this repo. `render.yaml` builds the `Dockerfile`, which builds the React app and serves it from Django.
+2. When asked, set `LLM_API_KEY` (your Groq key). `DATABASE_URL` is optional: paste a free **Neon** Postgres URL to keep changes across restarts; leave it empty and SQLite is re-seeded with the demo data on every restart.
+3. Deploy. The start command runs migrations and seeds the demo data once.
 
 > The free instance sleeps after ~15 minutes idle; the first request takes ~30–60 s. The login screen says so instead of hanging.
-
-### Frontend → Vercel
-
-1. Vercel → **New Project** → this repo → **Root Directory** `frontend` (framework: Vite).
-2. Env var `VITE_API_URL=https://<your-api>.onrender.com`.
-3. Deploy. `vercel.json` rewrites all routes to the SPA.
 
 ### Verify Production Deployment
 
 ```bash
-curl https://<your-api>.onrender.com/health
+curl https://<your-app>.onrender.com/health
 # → {"status":"ok", … "counts":{"jobs":6,"candidates":49}, "llm":{"provider":"groq","configured":true}}
 ```
 
@@ -376,7 +369,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 | Decision | Chosen | Alternative | Reason |
 |---|---|---|---|
 | Backend | Django + DRF | FastAPI | Brief lists Django / MERN; ORM transactions + `select_for_update` make the approval gate simple and correct |
-| Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; one static deploy on Vercel |
+| Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; built once and served by Django |
 | Policy retrieval | BM25 in plain Python | Embeddings + vector DB | No PyTorch (Render free = 512 MB); policy questions reuse policy words; every hit is explainable |
 | LLM | Groq `gpt-oss-120b` | OpenAI / Claude | Free tier, fast, strong tool calling; provider is an env change |
 | Write safety | Server-side PendingAction + token | UI confirm dialog | A UI check is bypassed by one `curl`; the model never holds the token |
