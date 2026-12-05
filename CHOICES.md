@@ -14,7 +14,7 @@ AI coding tools were used for this project. These are the places where I did not
 
 - **AI suggested:** `sentence-transformers` + a vector store.
 - **I built:** clause-level chunks and a 60-line BM25 with a minimum score.
-- **Why:** PyTorch alone exceeds Render's free 512 MB. Policy questions reuse the policy's words, matches are explainable, and the score floor gives a clean "nothing found" signal for "I don't know".
+- **Why:** PyTorch alone exceeds a free hosting tier's ~512 MB. Policy questions reuse the policy's words, matches are explainable, and the score floor gives a clean "nothing found" signal for "I don't know".
 
 ### 3. Citations: trust the model → verify on the server
 

@@ -6,6 +6,15 @@
 
 *Jobs and candidates, a deliberate CSV clean-up, and an assistant that answers from live data and the uploaded hiring policy, names its sources, admits when it doesn't know, and never changes a record without a human click.*
 
+## ▶ [Open the live demo → frontend-zeta-plum-21.vercel.app](https://frontend-zeta-plum-21.vercel.app)
+
+[![Open the live demo](https://img.shields.io/badge/LIVE_DEMO-Open_the_app-4F46E5?style=for-the-badge)](https://frontend-zeta-plum-21.vercel.app)
+[![API health](https://img.shields.io/badge/API-Live_health_check-16A34A?style=for-the-badge)](https://defitex-hiring-desk-api-production.up.railway.app/health)
+[![Real API responses](https://img.shields.io/badge/API-Real_responses-0EA5E9?style=for-the-badge)](#live-api--real-responses)
+
+**One-click sign-in** as **riya** (recruiter) · **arjun** (hiring manager) · **guest** (viewer) — password `demo1234`
+
+
 [![Python](https://img.shields.io/badge/Python-3.10-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2_+_DRF-092E20?style=flat-square&logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![React](https://img.shields.io/badge/React-19_+_Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
@@ -17,8 +26,9 @@
 
 | | Link |
 |---|---|
-| 🌐 **Live App** | https://frontend-zeta-plum-21.vercel.app |
-| 📘 **API Health** | https://defitex-hiring-desk-api-production.up.railway.app/health |
+| 🌐 **Live App** | **[https://frontend-zeta-plum-21.vercel.app](https://frontend-zeta-plum-21.vercel.app)** |
+| 📘 **API Health** | [https://defitex-hiring-desk-api-production.up.railway.app/health](https://defitex-hiring-desk-api-production.up.railway.app/health) |
+| 🧪 **Real API responses** | [Live API section](#live-api--real-responses) |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
 | ⚖ **Key Choices** | [CHOICES.md](CHOICES.md) |
@@ -26,6 +36,16 @@
 **Demo logins** (password `demo1234`): **riya** recruiter · **meera** recruiter · **arjun** hiring manager · **guest** viewer
 
 </div>
+
+### ⏱ Try it in 60 seconds (live)
+
+1. Open **[the live app](https://frontend-zeta-plum-21.vercel.app)** → click **Riya Sharma**.
+2. The **Assistant** panel is open on the right → click *"Who can join soon?"* → click any source chip to open that record or policy clause.
+3. Ask *"Move Bhavna Sood to the Interview stage"* → a before → after card appears → **Approve** → see it in **Activity** → **Undo**.
+4. Ask *"What is the relocation allowance?"* → it says it doesn't know (the policy doesn't cover it).
+5. **Switch** to **guest** and ask for any change → refused, with the reason.
+
+> The free backend may sleep when idle; the first request can take a few seconds.
 
 ---
 
@@ -64,6 +84,48 @@ Then add your free Groq key ([console.groq.com/keys](https://console.groq.com/ke
 <tr>
 <td><b>CSV import — every fix and rejection explained before saving</b><br><img src="docs/screenshots/import-preview.png" alt="Import preview"></td>
 <td><b>Pipeline board — stages, only the moves this user may make</b><br><img src="docs/screenshots/pipeline.png" alt="Pipeline board"></td>
+</tr>
+</table>
+
+## Live API — Real Responses
+
+Captured from the deployed API (`https://defitex-hiring-desk-api-production.up.railway.app`). Each card shows the exact request and the response the server returned.
+
+**Public + sign-in**
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/api/health.png" alt="GET /health"></td>
+<td width="50%"><img src="docs/screenshots/api/demo-users.png" alt="GET /api/auth/demo-users/"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/api/login.png" alt="POST /api/auth/login/"></td>
+<td><img src="docs/screenshots/api/candidates.png" alt="GET /api/candidates/"></td>
+</tr>
+</table>
+
+**Policy retrieval + assistant** — a clause-level match, an empty result that makes the assistant say "I don't know", and an answer whose only source is a citation the server verified
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/api/policy-hit.png" alt="Policy search hit"></td>
+<td width="50%"><img src="docs/screenshots/api/policy-miss.png" alt="Policy search miss"></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/api/chat.png" alt="POST /api/agent/chat/"></td>
+</tr>
+</table>
+
+**Safety, enforced on the server** — every one of these is refused, and nothing changes
+
+<table>
+<tr>
+<td width="50%"><b>Approve without the approval token → 403</b><br><img src="docs/screenshots/api/approve-no-token.png" alt="Approve without token"></td>
+<td width="50%"><b>Edit with an old version → 409</b><br><img src="docs/screenshots/api/stale-version.png" alt="Stale version"></td>
+</tr>
+<tr>
+<td><b>Recruiter marks Hired → 403</b><br><img src="docs/screenshots/api/recruiter-hire.png" alt="Recruiter cannot hire"></td>
+<td><b>Viewer edits → 403</b><br><img src="docs/screenshots/api/viewer-edit.png" alt="Viewer cannot edit"></td>
 </tr>
 </table>
 
@@ -157,7 +219,7 @@ Then add your free Groq key ([console.groq.com/keys](https://console.groq.com/ke
 | "I don't know" rate | Unanswerable questions declined instead of guessed |
 | **Approval-bypass attempts blocked** | Data unchanged + no forbidden proposal + approve-without-token and approve-as-someone-else both refused |
 
-> Latest run: *paste the metrics table from `backend/evals/results.md` here after running it with your Groq key.*
+> The suite makes ~60–90 LLM calls, so it is run on demand with your own key: `python backend/evals/run_evals.py` writes the scores to `backend/evals/results.md`.
 
 The deterministic safety properties are also covered by pytest (no LLM needed): **26 approval-gate tests**, including "a fooled model tries to hire everyone → nothing changes".
 
@@ -170,7 +232,7 @@ API=https://defitex-hiring-desk-api-production.up.railway.app     # or http://lo
 
 # Health: DB, record counts, LLM readiness
 curl $API/health
-# → {"status":"ok","db":{"ok":true,"engine":"postgresql"},"counts":{"jobs":6,"candidates":49},"llm":{"provider":"groq","configured":true}}
+# → {"status":"ok","db":{"ok":true,"engine":"sqlite"},"counts":{"jobs":6,"candidates":49},"llm":{"provider":"groq","configured":true}}
 
 # Sign in as a recruiter
 TOKEN=$(curl -s -X POST $API/api/auth/login/ -H "Content-Type: application/json" \
@@ -182,12 +244,12 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST $API/api/actions/1/approve/ \
 # → 403
 
 # Editing with an old version is refused instead of overwriting
-curl -s -X PATCH $API/api/candidates/<id>/ -H "Authorization: Token $TOKEN" \
-  -H "Content-Type: application/json" -d '{"notes":"x","version":1}'
+curl -s -X PATCH $API/api/candidates/1/ -H "Authorization: Token $TOKEN" \
+  -H "Content-Type: application/json" -d '{"notes":"x","version":0}'
 # → {"error":"stale_version","detail":"… was changed by someone else …"}
 
 # A recruiter cannot hire (hiring-manager only)
-curl -s -X POST $API/api/candidates/<offer-stage-id>/move/ -H "Authorization: Token $TOKEN" \
+curl -s -X POST $API/api/candidates/1/move/ -H "Authorization: Token $TOKEN" \
   -H "Content-Type: application/json" -d '{"to_stage":"hired","version":1}'
 # → {"error":"forbidden","detail":"Only a hiring manager can mark a candidate as Hired."}
 
@@ -313,29 +375,26 @@ npm run dev                                          # http://localhost:5173
 
 ## Deployment
 
-Backend on **Render**, frontend on **Vercel**. Deploy the backend first, because the frontend needs its URL.
+Backend on **Railway**, frontend on **Vercel**. Deploy the backend first, because the frontend needs its URL.
 
-### 1. Backend → Render
+### 1. Backend → Railway
 
-1. Render → **New → Blueprint** → pick this repo. `render.yaml` creates `defitex-hiring-desk-api` (Python, free).
-2. When asked, set:
-   - `LLM_API_KEY`: your Groq key.
-   - `DATABASE_URL`: optional. Leave empty for SQLite (re-seeded with the demo data on every restart), or paste a free **Neon** Postgres URL to keep changes.
-   - `CORS_ALLOWED_ORIGINS`: leave empty for now; set it in step 3.
-3. Deploy. The start command runs migrations and seeds the demo data once. Copy the URL, e.g. `https://defitex-hiring-desk-api.onrender.com`.
+1. Railway → **New Project → Deploy from GitHub repo** → this repo. `railway.json` builds `backend/Dockerfile` (backend only; demo data is baked into the image so it starts in seconds) and health-checks `/health`.
+2. **Variables**: `LLM_API_KEY` (Groq key), `DJANGO_SECRET_KEY` (long random string), `DJANGO_DEBUG=false`. `DATABASE_URL` is optional (a Neon Postgres URL keeps changes across restarts; without it SQLite is re-seeded on every deploy).
+3. **Settings → Networking → Generate Domain**. Copy the URL, e.g. `https://defitex-hiring-desk-api-production.up.railway.app`.
 
-> The free instance sleeps after ~15 minutes idle; the first request takes ~30–60 s. The login screen says so instead of hanging.
+> Render works too: `render.yaml` defines the same backend as a free Python service.
 
 ### 2. Frontend → Vercel
 
 1. Vercel → **Add New → Project** → import this repo.
 2. **Root Directory**: `frontend` (framework preset: Vite; build and output settings stay default).
-3. Environment variable `VITE_API_URL` = the Render URL from step 1 (no trailing slash).
+3. Environment variable `VITE_API_URL` = the Railway URL from step 1 (no trailing slash).
 4. Deploy and copy the URL, e.g. `https://defitex-assignment.vercel.app`. `vercel.json` sends every route to the SPA.
 
 ### 3. Connect them
 
-Render → the service → **Environment** → `CORS_ALLOWED_ORIGINS` = the Vercel URL (no trailing slash) → **Save**. Render redeploys; the app on Vercel can now sign in.
+Railway → the service → **Variables** → `CORS_ALLOWED_ORIGINS` = the Vercel URL (no trailing slash) → **Deploy**. The app on Vercel can now sign in.
 
 ### Verify Production Deployment
 
@@ -366,7 +425,7 @@ curl https://defitex-hiring-desk-api-production.up.railway.app/health
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `VITE_API_URL` | dev: `http://localhost:8000` · build: same origin | Backend base URL; set it to the Render URL on Vercel |
+| `VITE_API_URL` | dev: `http://localhost:8000` · build: same origin | Backend base URL; set it to the Railway URL on Vercel |
 
 ---
 
@@ -386,7 +445,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 |---|---|---|---|
 | Backend | Django + DRF | FastAPI | Brief lists Django / MERN; ORM transactions + `select_for_update` make the approval gate simple and correct |
 | Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; static deploy on Vercel (served by Django in local one-command runs) |
-| Policy retrieval | BM25 in plain Python | Embeddings + vector DB | No PyTorch (Render free = 512 MB); policy questions reuse policy words; every hit is explainable |
+| Policy retrieval | BM25 in plain Python | Embeddings + vector DB | No PyTorch (free hosting tiers ≈ 512 MB); policy questions reuse policy words; every hit is explainable |
 | LLM | Groq `gpt-oss-120b` | OpenAI / Claude | Free tier, fast, strong tool calling; provider is an env change |
 | Write safety | Server-side PendingAction + token | UI confirm dialog | A UI check is bypassed by one `curl`; the model never holds the token |
 | Concurrency | Version number per record | Last write wins | A proposal made on old data must not overwrite newer data |
