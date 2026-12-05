@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 PROVIDERS = {
     # provider: (base_url, default model)
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "openai": ("https://api.openai.com/v1", ""),
 }
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
@@ -60,6 +60,8 @@ class LLMClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
+        # One connection pool per client (= per chat turn): later calls reuse the TLS connection.
+        self.http = httpx.Client(timeout=TIMEOUT_SECONDS)
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
         body = {"model": self.model, "messages": messages, "temperature": 0}
@@ -82,7 +84,7 @@ class LLMClient:
         last_error = "unknown error"
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
-                res = httpx.post(self.base_url + path, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
+                res = self.http.post(self.base_url + path, json=body, headers=headers)
             except httpx.HTTPError as exc:
                 last_error = f"network error: {exc.__class__.__name__}"
             else:
@@ -99,7 +101,7 @@ class LLMClient:
                     time.sleep(min(float(retry_after), 10))
                     continue
             if attempt < MAX_ATTEMPTS:
-                time.sleep(0.5 * 2 ** (attempt - 1))  # 0.5s, 1s
+                time.sleep(2 ** (attempt - 1))  # 1s, 2s
         log.warning("LLM call failed: %s", last_error)
         raise LLMError(f"The language model is unavailable right now ({last_error.split(':')[0]}).")
 

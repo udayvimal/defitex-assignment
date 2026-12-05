@@ -21,6 +21,7 @@ from recruiting.models import Candidate, Job, Stage
 from recruiting.services import filter_join_within
 
 MAX_RESULTS = 25
+CLOSED_STAGES = (Stage.HIRED, Stage.REJECTED)
 
 
 class ToolError(Exception):
@@ -77,6 +78,9 @@ def search_candidates(ctx: ToolContext, query: str = "", job_id: int | None = No
         if unknown:
             raise ToolError(f"Unknown stage(s) {sorted(unknown)}. Valid: {Stage.values}")
         qs = qs.filter(stage__in=stages)
+    else:
+        # "Who can join soon?" is about people still in the process, not past hires or rejections.
+        qs = qs.exclude(stage__in=CLOSED_STAGES)
     if join_within_days is not None:
         qs = filter_join_within(qs, int(join_within_days))
     if max_expected_ctc_lpa is not None:
@@ -85,8 +89,15 @@ def search_candidates(ctx: ToolContext, query: str = "", job_id: int | None = No
         qs = qs.filter(experience_years__gte=min_experience_years)
     total = qs.count()
     limit = max(1, min(int(limit or 10), MAX_RESULTS))
-    rows = [_candidate_summary(c, ctx) for c in qs.order_by("full_name")[:limit]]
-    return {"total_matches": total, "returned": len(rows), "candidates": rows}
+    if join_within_days is not None:
+        # Soonest first: that is what "who can join soon" is asking.
+        far = timezone.localdate() + timedelta(days=3650)
+        ordered = sorted(qs, key=lambda c: (c.earliest_join_date() or far, c.full_name))[:limit]
+    else:
+        ordered = qs.order_by("full_name")[:limit]
+    rows = [_candidate_summary(c, ctx) for c in ordered]
+    return {"total_matches": total, "returned": len(rows),
+            "stages_searched": stages or [s for s in Stage.values if s not in CLOSED_STAGES], "candidates": rows}
 
 
 def get_candidate(ctx: ToolContext, candidate_id: int) -> dict:
@@ -182,7 +193,9 @@ SCHEMAS = [
     {"type": "function", "function": {
         "name": "search_candidates",
         "description": "Find candidates by filters. Use join_within_days for 'who can join soon' style questions. "
-                       "Returns summaries; call get_candidate for notes and history.",
+                       "Without `stages`, only active candidates are searched (Hired and Rejected are "
+                       "excluded); pass stages explicitly to include them. Returns summaries; call "
+                       "get_candidate for notes and history.",
         "parameters": {"type": "object", "properties": {
             "query": {"type": "string", "description": "Words to match in name, skills, company, location or email."},
             "job_id": {"type": "integer"},
