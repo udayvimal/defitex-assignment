@@ -1,4 +1,4 @@
-import { Briefcase, Columns3, FileText, History, Menu, MessageSquare, Upload, Users } from "lucide-react";
+import { Briefcase, Columns3, FileText, History, Menu, Sparkles, Upload, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth, useCurrentUser } from "@/lib/useAuth";
@@ -70,12 +70,13 @@ export default function Layout() {
         <div className="px-2 pb-2">
           <button
             onClick={() => setChatOpen((o) => !o)}
+            aria-pressed={chatOpen}
             className={cx(
-              "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
-              chatOpen ? "text-zinc-900" : "text-zinc-600 hover:bg-zinc-100",
+              "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium ring-1 transition-colors",
+              chatOpen ? "bg-accent-600 text-white ring-accent-600 hover:bg-accent-700" : "bg-accent-50 text-accent-700 ring-accent-100 hover:bg-accent-100",
             )}
           >
-            <MessageSquare className="size-4 text-zinc-400" strokeWidth={1.75} />
+            <Sparkles className={cx("size-4", chatOpen ? "text-white" : "text-accent-600")} strokeWidth={1.75} />
             Assistant
             <span className="ml-auto"><Kbd>Ctrl J</Kbd></span>
           </button>
@@ -103,8 +104,8 @@ export default function Layout() {
             <Menu className="size-4" />
           </button>
           <span className="text-[13px] font-semibold">Hiring Desk</span>
-          <button onClick={() => setChatOpen(true)} className="rounded p-1.5 hover:bg-zinc-100" aria-label="Open assistant">
-            <MessageSquare className="size-4" />
+          <button onClick={() => setChatOpen(true)} className="rounded p-1.5 text-accent-600 hover:bg-accent-50" aria-label="Open assistant">
+            <Sparkles className="size-4" />
           </button>
         </div>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
@@ -113,7 +114,7 @@ export default function Layout() {
       </main>
 
       {chatOpen && (
-        <aside className="fixed inset-0 z-30 flex flex-col bg-white lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:border-l lg:border-zinc-200">
+        <aside aria-label="Assistant" className="fixed inset-0 z-30 flex flex-col bg-zinc-50 lg:static lg:z-auto lg:w-[420px] lg:shrink-0 lg:border-l lg:border-zinc-200 lg:shadow-[-8px_0_24px_-16px_rgba(24,24,27,0.18)]">
           <ChatPanel onClose={() => setChatOpen(false)} />
         </aside>
       )}

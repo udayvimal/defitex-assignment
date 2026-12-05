@@ -1,4 +1,4 @@
-import { ArrowUp, Check, CircleAlert, RotateCcw, X } from "lucide-react";
+import { ArrowUp, Check, CircleAlert, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { stream } from "@/lib/api";
 import { useCurrentUser } from "@/lib/useAuth";
@@ -93,9 +93,14 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 px-4">
-        <span className="text-[13px] font-semibold">Assistant</span>
-        <span className="hidden text-xs text-zinc-400 sm:inline">Cites sources · asks before changing anything</span>
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-zinc-200 bg-white px-4">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-600 text-white">
+          <Sparkles className="size-4" strokeWidth={2} />
+        </div>
+        <div className="min-w-0 leading-tight">
+          <div className="text-sm font-semibold text-zinc-900">Assistant</div>
+          <div className="truncate text-xs text-zinc-500">Cites sources · asks before changing anything</div>
+        </div>
         <div className="ml-auto flex items-center gap-1">
           {messages.length > 0 && (
             <button onClick={() => setMessages([])} disabled={busy} className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" title="New conversation" aria-label="New conversation">
@@ -118,7 +123,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
             </p>
             <div className="mt-5 space-y-1.5">
               {SUGGESTIONS.map((s) => (
-                <button key={s} onClick={() => send(s)} className="block w-full rounded-md border border-zinc-200 px-3 py-2 text-left text-[13px] text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50">
+                <button key={s} onClick={() => send(s)} className="block w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-left text-[13px] text-zinc-700 shadow-xs transition-colors hover:border-accent-500/40 hover:bg-accent-50 hover:text-accent-700">
                   {s}
                 </button>
               ))}
@@ -129,7 +134,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
             {messages.map((m, i) =>
               m.role === "user" ? (
                 <div key={i} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-lg bg-zinc-100 px-3 py-2 text-[13px] whitespace-pre-wrap text-zinc-900">{m.content}</div>
+                  <div className="max-w-[85%] rounded-lg bg-accent-600 px-3 py-2 text-[13px] whitespace-pre-wrap text-white">{m.content}</div>
                 </div>
               ) : (
                 <div key={i} className="space-y-2.5">
@@ -146,7 +151,11 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
                   {m.pending && !m.steps?.length && !m.content && (
                     <div className="flex items-center gap-2 text-xs text-zinc-500"><Spinner className="size-3" /> Thinking…</div>
                   )}
-                  {m.content && <Answer text={m.content} sources={m.sources ?? []} />}
+                  {m.content && (
+                    <div className="rounded-lg border border-zinc-200 bg-white px-3.5 py-3 shadow-xs">
+                      <Answer text={m.content} sources={m.sources ?? []} />
+                    </div>
+                  )}
                   {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} onChange={(np) => updateProposal(i, np)} />)}
                   {m.error && (
                     <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{m.error}</div>
@@ -160,7 +169,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
       </div>
 
       <form
-        className="shrink-0 border-t border-zinc-200 p-3"
+        className="shrink-0 border-t border-zinc-200 bg-white p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
