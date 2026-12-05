@@ -7,10 +7,12 @@ here, once, and nowhere else.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
 
 from actions.models import AuditLog
 from core import permissions
@@ -167,4 +169,13 @@ def audit_job(actor, action: str, job: Job, before: dict | None):
     AuditLog.objects.create(
         actor=actor, action=action, via=AuditLog.Via.UI, entity_type="job", entity_id=job.pk,
         entity_label=job.title, before=before, after=job_snapshot(job) if action != "delete" else None,
+    )
+
+
+def filter_join_within(qs, days: int):
+    """Candidates who can start within `days` days: a known date wins, otherwise notice period."""
+    cutoff = timezone.localdate() + timedelta(days=days)
+    return qs.filter(
+        Q(available_from__isnull=False, available_from__lte=cutoff)
+        | Q(available_from__isnull=True, notice_period_days__isnull=False, notice_period_days__lte=days)
     )

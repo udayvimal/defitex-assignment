@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from agent import views as agent_views
 from core import views as core_views
 from policies import views as policy_views
 from recruiting import views as recruiting_views
@@ -19,5 +20,7 @@ urlpatterns = [
     path("api/auth/login/", core_views.login),
     path("api/auth/me/", core_views.me),
     path("api/auth/demo-users/", core_views.demo_users),
+    path("api/agent/chat/", agent_views.chat),
+    path("api/agent/chat/stream/", agent_views.chat_stream),
     path("api/", include(router.urls)),
 ]

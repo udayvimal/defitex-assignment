@@ -1,7 +1,4 @@
-from datetime import timedelta
-
 from django.db.models import Count, Q
-from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import JSONParser, MultiPartParser
@@ -98,7 +95,7 @@ class CandidateViewSet(viewsets.ModelViewSet):
         if stage := p.get("stage"):
             qs = qs.filter(stage__in=stage.split(","))
         if within := p.get("join_within_days"):
-            qs = filter_join_within(qs, int(within))
+            qs = services.filter_join_within(qs, int(within))
         return qs.order_by(self.ORDERINGS.get(p.get("ordering", ""), "full_name"), "id")
 
     def create(self, request, *args, **kwargs):
@@ -135,15 +132,6 @@ class CandidateViewSet(viewsets.ModelViewSet):
     def history(self, request, pk=None):
         candidate = self.get_object()
         return Response(StageEventSerializer(candidate.stage_events.select_related("actor"), many=True).data)
-
-
-def filter_join_within(qs, days: int):
-    """Candidates who can start within `days` days: a known date wins, otherwise notice period."""
-    cutoff = timezone.localdate() + timedelta(days=days)
-    return qs.filter(
-        Q(available_from__isnull=False, available_from__lte=cutoff)
-        | Q(available_from__isnull=True, notice_period_days__isnull=False, notice_period_days__lte=days)
-    )
 
 
 class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

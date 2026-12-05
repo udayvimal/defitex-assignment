@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "recruiting",
     "actions",
     "policies",
+    "agent",
 ]
 
 MIDDLEWARE = [
