@@ -19,3 +19,6 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# eval scratch db
+backend/evals/eval.sqlite3
