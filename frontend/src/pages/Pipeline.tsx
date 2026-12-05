@@ -66,7 +66,7 @@ export default function Pipeline() {
               </header>
               <div className="scroll-thin min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-2">
                 {byStage(s).map((c) => (
-                  <article key={c.id} className={cx("group rounded-md border border-zinc-200 bg-white p-2.5 shadow-xs transition-shadow hover:shadow-sm", moving === c.id && "opacity-50")}>
+                  <article key={c.id} className={cx("rounded-md border border-zinc-200 bg-white p-2.5 shadow-xs transition-shadow hover:shadow-sm", moving === c.id && "opacity-50")}>
                     <button onClick={() => openCandidate(c.id)} className="block w-full text-left">
                       <div className="truncate text-[13px] font-medium text-zinc-900">{c.full_name}</div>
                       {!jobId && <div className="truncate text-xs text-zinc-500">{c.job_title}</div>}
@@ -77,7 +77,7 @@ export default function Pipeline() {
                       </div>
                     </button>
                     {canMove(c) && NEXT_STAGES[c.stage].length > 0 && (
-                      <div className="mt-2 flex gap-1 border-t border-zinc-100 pt-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+                      <div className="mt-2 flex gap-1 border-t border-zinc-100 pt-2">
                         {NEXT_STAGES[c.stage].map((to) => (
                           <button
                             key={to}

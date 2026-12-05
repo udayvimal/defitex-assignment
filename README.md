@@ -55,15 +55,15 @@ Then add your free Groq key ([console.groq.com/keys](https://console.groq.com/ke
 <table>
 <tr>
 <td><b>Candidates — cleaned data, "can join" column</b><br><img src="docs/screenshots/candidates.png" alt="Candidates table"></td>
-<td><b>Assistant — answer with clickable sources</b><br><img src="docs/screenshots/chat-citations.png" alt="Chat with citations"></td>
+<td><b>Assistant — answer with clickable sources (policy §3.1 + each candidate)</b><br><img src="docs/screenshots/chat-citations.png" alt="Chat with citations"></td>
 </tr>
 <tr>
-<td><b>Safe action — before → after card, Approve / Reject</b><br><img src="docs/screenshots/approval-card.png" alt="Approval diff card"></td>
-<td><b>Activity — audit log with one-click undo</b><br><img src="docs/screenshots/activity.png" alt="Audit log"></td>
+<td><b>Safe action — before → after card, Approve / Reject</b><br><img src="docs/screenshots/approval-card.png" alt="Approval card"></td>
+<td><b>Activity — approved change in the audit log, with Undo</b><br><img src="docs/screenshots/activity.png" alt="Audit log"></td>
 </tr>
 <tr>
-<td><b>CSV import — every fix and rejection explained</b><br><img src="docs/screenshots/import-preview.png" alt="Import preview"></td>
-<td><b>Pipeline board — stages per job</b><br><img src="docs/screenshots/pipeline.png" alt="Pipeline board"></td>
+<td><b>CSV import — every fix and rejection explained before saving</b><br><img src="docs/screenshots/import-preview.png" alt="Import preview"></td>
+<td><b>Pipeline board — stages, only the moves this user may make</b><br><img src="docs/screenshots/pipeline.png" alt="Pipeline board"></td>
 </tr>
 </table>
 
