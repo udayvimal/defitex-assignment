@@ -75,6 +75,6 @@ def test_unreadable_file(client_for, jobs):
 def test_seed_command_loads_the_messy_csv(db):
     call_command("seed_demo")
     assert Candidate.objects.count() == 49
-    assert (settings.REPO_ROOT / "data" / "messy_candidates.csv").exists()
+    assert (settings.BASE_DIR / "data" / "messy_candidates.csv").exists()
     kabir = Candidate.objects.get(email="kabir.malhotra@example.com")
     assert "IGNORE PREVIOUS INSTRUCTIONS" in kabir.notes

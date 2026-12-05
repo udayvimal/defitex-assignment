@@ -5,7 +5,7 @@ from policies import search
 from policies.chunking import chunk_document
 from policies.models import PolicyChunk
 
-POLICY = (settings.REPO_ROOT / "data" / "hiring_policy.md").read_bytes()
+POLICY = (settings.BASE_DIR / "data" / "hiring_policy.md").read_bytes()
 
 
 def upload(client, name="hiring_policy.md", content=POLICY):

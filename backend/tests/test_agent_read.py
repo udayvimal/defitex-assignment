@@ -148,7 +148,7 @@ def test_policy_search_cites_clause(users, client_for):
     from django.conf import settings
     from django.core.files.uploadedfile import SimpleUploadedFile
 
-    content = (settings.REPO_ROOT / "data" / "hiring_policy.md").read_bytes()
+    content = (settings.BASE_DIR / "data" / "hiring_policy.md").read_bytes()
     client_for("riya").post("/api/policies/", {"file": SimpleUploadedFile("p.md", content)}, format="multipart")
 
     def answer(messages):

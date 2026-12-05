@@ -1,11 +1,10 @@
-# Backend API only (the frontend is hosted on Vercel). Build context is the repo root, for data/.
+# Backend API only (the frontend is hosted on Vercel). Build context: repo root; copies only backend/.
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DJANGO_DEBUG=false
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
-COPY data/ /app/data/
 # Pre-build the demo SQLite DB so the server listens within seconds of starting.
 RUN python manage.py collectstatic --noinput -v 0 && python manage.py migrate --noinput -v 0 && python manage.py seed_demo
 EXPOSE 8000

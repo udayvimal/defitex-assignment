@@ -1,4 +1,4 @@
-"""Create demo users and jobs, then load data/messy_candidates.csv through the real cleaner."""
+"""Create demo users and jobs, then load backend/data/messy_candidates.csv through the real cleaner."""
 
 import os
 
@@ -14,8 +14,8 @@ from recruiting import importer
 from recruiting.models import Candidate, ImportReport, Job
 
 DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo1234")
-CSV_PATH = settings.REPO_ROOT / "data" / "messy_candidates.csv"
-POLICY_PATH = settings.REPO_ROOT / "data" / "hiring_policy.md"
+CSV_PATH = settings.BASE_DIR / "data" / "messy_candidates.csv"
+POLICY_PATH = settings.BASE_DIR / "data" / "hiring_policy.md"
 
 USERS = [
     ("riya", "Riya", "Sharma", User.Role.RECRUITER),

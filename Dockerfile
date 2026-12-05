@@ -13,7 +13,6 @@ WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
-COPY data/ /app/data/
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # Pre-build the demo SQLite DB so the container listens within seconds of starting.
 RUN python manage.py collectstatic --noinput -v 0 && python manage.py migrate --noinput -v 0 && python manage.py seed_demo

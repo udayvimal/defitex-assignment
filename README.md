@@ -109,7 +109,7 @@ Then add your free Groq key ([console.groq.com/keys](https://console.groq.com/ke
 
 | What | Where | Detail |
 |------|-------|--------|
-| The mess | `data/messy_candidates.csv` | 57 lines: 5 notice formats, LPA / rupees / "85k per month" / "1.2 Cr", dup rows, blank row, bad emails, unknown + closed job, an injection note |
+| The mess | `backend/data/messy_candidates.csv` | 57 lines: 5 notice formats, LPA / rupees / "85k per month" / "1.2 Cr", dup rows, blank row, bad emails, unknown + closed job, an injection note |
 | Rules (pure functions) | `backend/recruiting/csv_cleaner.py` | Headers, names, emails, +91 phones, notice → days, CTC → LPA, experience, day-first dates, stage synonyms, job-title variants, city aliases |
 | Decisions, not guesses | same file, module docstring | No email → reject (never "fix" `.con`); "3" notice → 3 months; ranges keep the upper bound; later duplicate wins |
 | Preview → commit | `backend/recruiting/importer.py` | Preview writes nothing; commit goes through the write path; double commit → 409 |
@@ -296,6 +296,7 @@ npm run dev                                          # http://localhost:5173
 │   ├── policies/          upload, clause chunking, BM25 search
 │   ├── agent/             llm.py · tools.py · loop.py · prompts/system.md
 │   ├── actions/           PendingAction state machine, approve/reject/undo, AuditLog
+│   ├── data/              messy_candidates.csv · hiring_policy.md (seed data)
 │   ├── evals/             golden.json (29 cases) · run_evals.py
 │   └── tests/             159 pytest tests
 ├── frontend/
@@ -303,8 +304,7 @@ npm run dev                                          # http://localhost:5173
 │       ├── pages/         Candidates · Pipeline · Jobs · Import · Policies · Activity · Login
 │       ├── components/    Layout · CandidateDrawer · chat/ (ChatPanel, Answer, ProposalCard) · ui
 │       └── lib/           api (fetch + SSE) · hooks · auth · format · types
-├── data/                  messy_candidates.csv · hiring_policy.md
-├── render.yaml            backend on Render (free)
+├── render.yaml · railway.json   backend hosting (backend/Dockerfile for Railway)
 ├── run.py · Dockerfile · docker-compose.yml   one-command run
 ├── ARCHITECTURE.md · APPROACH.md · CHOICES.md
 ```
