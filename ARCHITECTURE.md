@@ -211,13 +211,13 @@ actions_auditlog        (id, actor_id, action, via, entity_type, entity_id, enti
 ## 9. Latency Budget
 
 ```
-"Who can join soon?"  (measured locally, Groq gpt-oss-120b)
+"Who can join soon?"  (approximate split; one measured end-to-end run: 3.7 s, Groq gpt-oss-120b)
   model call 1 (choose tools) ........ ~1.0 s
   tools (SQL + BM25) ................. < 30 ms
   model call 2 (write answer) ........ ~2.5 s
   citation check ..................... < 1 ms
   ------------------------------------------
-  total .............................. ~3.5–4 s   (first step shown to the user after ~1 s via SSE)
+  total .............................. ~3.5–4 s   (first step streams to the user after the first model call)
 ```
 
 ---
