@@ -21,7 +21,7 @@ def ingest(*, filename: str, content: bytes, actor, title: str = "") -> PolicyDo
         raise DomainError("Policy file is larger than 2 MB.")
     try:
         text = extract_text(filename, content)
-    except Exception as exc:  # a corrupt PDF raises many different errors
+    except Exception as exc:
         raise DomainError(f"Could not read the file: {exc}")
     if len(text.strip()) < 50:
         raise DomainError("The file has almost no readable text (is it a scanned PDF?).")
@@ -33,8 +33,12 @@ def ingest(*, filename: str, content: bytes, actor, title: str = "") -> PolicyDo
         PolicyChunk(document=doc, ordinal=i, section=c["section"][:200], text=c["text"]) for i, c in enumerate(chunks)
     )
     AuditLog.objects.create(
-        actor=actor, action=AuditLog.Action.CREATE, entity_type="policy", entity_id=doc.pk,
-        entity_label=doc.title, after={"filename": doc.filename, "chunks": len(chunks)},
+        actor=actor,
+        action=AuditLog.Action.CREATE,
+        entity_type="policy",
+        entity_id=doc.pk,
+        entity_label=doc.title,
+        after={"filename": doc.filename, "chunks": len(chunks)},
     )
     return doc
 
@@ -52,7 +56,11 @@ def delete(*, document: PolicyDocument, actor) -> None:
     if not decision:
         raise PermissionDenied(decision.reason)
     AuditLog.objects.create(
-        actor=actor, action=AuditLog.Action.DELETE, entity_type="policy", entity_id=document.pk,
-        entity_label=document.title, before={"filename": document.filename},
+        actor=actor,
+        action=AuditLog.Action.DELETE,
+        entity_type="policy",
+        entity_id=document.pk,
+        entity_label=document.title,
+        before={"filename": document.filename},
     )
     document.delete()

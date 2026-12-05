@@ -1,21 +1,17 @@
-"""The agent loop: model -> tools -> model ... -> answer with checked citations.
+"""The agent loop: model -> tools -> model ... -> answer with checked citations."""
 
-`run_events` is a generator of events so the same code serves the JSON
-endpoint (collect everything) and the streaming endpoint (send each event as
-it happens: "Searching candidates…", "Found 3").
-"""
 from __future__ import annotations
 
 import json
 import re
-from functools import lru_cache
+from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
-from typing import Iterator
 
 from django.utils import timezone
 
-from agent import tools as agent_tools
 from actions.views import serialize_proposal
+from agent import tools as agent_tools
 from agent.llm import LLMClient, LLMError, get_client
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -25,7 +21,7 @@ HISTORY_LIMIT = 12
 CITATION_RE = re.compile(r"\[((?:[CJP]\d+)(?:\s*,\s*[CJP]\d+)*)\]")
 
 
-@lru_cache(maxsize=None)
+@cache
 def load_prompt(name: str) -> str:
     return (PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
 
@@ -57,15 +53,12 @@ def execute_tool(name: str, raw_args: str, ctx: agent_tools.ToolContext) -> tupl
         return args, fn(ctx, **args)
     except agent_tools.ToolError as exc:
         return args, {"error": str(exc)}
-    except TypeError as exc:  # unexpected/missing argument names
+    except TypeError as exc:
         return args, {"error": f"Bad arguments: {exc}"}
 
 
 def check_citations(answer: str, sources: dict[str, dict]) -> tuple[str, list[dict], list[str]]:
-    """Keep citations a tool actually returned; drop invented ones.
-
-    Returns (answer with invalid ids removed, cited sources in order, invalid ids).
-    """
+    """Keep citations a tool actually returned; drop invented ones."""
     cited: list[str] = []
     invalid: list[str] = []
 
@@ -97,20 +90,35 @@ def run_events(user, history: list[dict], llm: LLMClient | None = None) -> Itera
                 return
             messages.append(reply.as_message())
             for call in reply.tool_calls:
-                yield {"type": "step", "status": "running", "id": call.id, "tool": call.name,
-                       "label": agent_tools.describe_call(call.name, _safe_args(call.arguments))}
+                yield {
+                    "type": "step",
+                    "status": "running",
+                    "id": call.id,
+                    "tool": call.name,
+                    "label": agent_tools.describe_call(call.name, _safe_args(call.arguments)),
+                }
                 proposals_before = len(ctx.proposals)
                 args, result = execute_tool(call.name, call.arguments, ctx)
-                yield {"type": "step", "status": "done", "id": call.id, "tool": call.name,
-                       "label": agent_tools.describe_result(call.name, result), "args": args}
+                yield {
+                    "type": "step",
+                    "status": "done",
+                    "id": call.id,
+                    "tool": call.name,
+                    "label": agent_tools.describe_result(call.name, result),
+                    "args": args,
+                }
                 for action in ctx.proposals[proposals_before:]:
                     yield {"type": "proposal", "proposal": serialize_proposal(action)}
                 content = json.dumps(result, default=str)
                 if len(content) > MAX_TOOL_RESULT_CHARS:
                     content = content[:MAX_TOOL_RESULT_CHARS] + '..."(truncated: narrow the search)"'
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
-        yield {"type": "answer", "sources": [], "invalid_citations": [],
-               "content": "I couldn't finish that within my step limit. Try asking a narrower question."}
+        yield {
+            "type": "answer",
+            "sources": [],
+            "invalid_citations": [],
+            "content": "I couldn't finish that within my step limit. Try asking a narrower question.",
+        }
     except LLMError as exc:
         yield {"type": "error", "message": str(exc)}
 
@@ -133,8 +141,9 @@ def run(user, history: list[dict], llm: LLMClient | None = None) -> dict:
         elif event["type"] == "proposal":
             result["proposals"].append(event["proposal"])
         elif event["type"] == "answer":
-            result.update(answer=event["content"], sources=event["sources"],
-                          invalid_citations=event["invalid_citations"])
+            result.update(
+                answer=event["content"], sources=event["sources"], invalid_citations=event["invalid_citations"]
+            )
         elif event["type"] == "error":
             result["error"] = event["message"]
     return result

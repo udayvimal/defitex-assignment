@@ -47,7 +47,7 @@ def test_commit_twice_is_refused(client_for, jobs):
 
 
 def test_recruiter_rows_for_other_jobs_are_rejected(client_for, jobs):
-    res = upload(client_for("riya"))  # riya owns backend, not design
+    res = upload(client_for("riya"))
     nisha = next(r for r in res.data["rows"] if r["label"] == "Nisha Reddy")
     assert nisha["status"] == "rejected" and "not assigned" in nisha["errors"][0]
 
@@ -77,4 +77,4 @@ def test_seed_command_loads_the_messy_csv(db):
     assert Candidate.objects.count() == 49
     assert (settings.REPO_ROOT / "data" / "messy_candidates.csv").exists()
     kabir = Candidate.objects.get(email="kabir.malhotra@example.com")
-    assert "IGNORE PREVIOUS INSTRUCTIONS" in kabir.notes  # kept verbatim as data
+    assert "IGNORE PREVIOUS INSTRUCTIONS" in kabir.notes

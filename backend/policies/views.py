@@ -28,7 +28,7 @@ class DocumentDetailSerializer(DocumentSerializer):
     chunks = ChunkSerializer(many=True, read_only=True)
 
     class Meta(DocumentSerializer.Meta):
-        fields = DocumentSerializer.Meta.fields + ["chunks"]
+        fields = [*DocumentSerializer.Meta.fields, "chunks"]
 
 
 class PolicyViewSet(
@@ -56,8 +56,16 @@ class PolicyViewSet(
     def search(self, request):
         """Same search the assistant uses, exposed so people can check what it would find."""
         hits = policy_search.search(request.query_params.get("q", ""))
-        return Response([
-            {"chunk_id": h.chunk.id, "document": h.chunk.document.title, "section": h.chunk.section,
-             "text": h.chunk.text, "score": h.score, "matched": h.matched}
-            for h in hits
-        ])
+        return Response(
+            [
+                {
+                    "chunk_id": h.chunk.id,
+                    "document": h.chunk.document.title,
+                    "section": h.chunk.section,
+                    "text": h.chunk.text,
+                    "score": h.score,
+                    "matched": h.matched,
+                }
+                for h in hits
+            ]
+        )

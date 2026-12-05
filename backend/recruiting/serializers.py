@@ -17,17 +17,24 @@ class LowercaseEmailField(serializers.EmailField):
 
 class JobSerializer(serializers.ModelSerializer):
     recruiter_name = serializers.CharField(source="recruiter.display_name", read_only=True, default=None)
-    hiring_manager_name = serializers.CharField(
-        source="hiring_manager.display_name", read_only=True, default=None
-    )
+    hiring_manager_name = serializers.CharField(source="hiring_manager.display_name", read_only=True, default=None)
     stage_counts = serializers.SerializerMethodField()
 
     class Meta:
         model = Job
         fields = [
-            "id", "title", "team", "location", "description", "status",
-            "recruiter", "recruiter_name", "hiring_manager", "hiring_manager_name",
-            "stage_counts", "created_at",
+            "id",
+            "title",
+            "team",
+            "location",
+            "description",
+            "status",
+            "recruiter",
+            "recruiter_name",
+            "hiring_manager",
+            "hiring_manager_name",
+            "stage_counts",
+            "created_at",
         ]
         read_only_fields = ["created_at"]
 
@@ -52,10 +59,27 @@ class CandidateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Candidate
         fields = [
-            "id", "full_name", "email", "phone", "location", "current_company", "skills",
-            "experience_years", "job", "job_title", "stage", "stage_label",
-            "notice_period_days", "available_from", "earliest_join_date",
-            "expected_ctc_lpa", "source", "notes", "version", "created_at", "updated_at",
+            "id",
+            "full_name",
+            "email",
+            "phone",
+            "location",
+            "current_company",
+            "skills",
+            "experience_years",
+            "job",
+            "job_title",
+            "stage",
+            "stage_label",
+            "notice_period_days",
+            "available_from",
+            "earliest_join_date",
+            "expected_ctc_lpa",
+            "source",
+            "notes",
+            "version",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = ["version", "created_at", "updated_at"]
 

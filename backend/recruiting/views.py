@@ -10,7 +10,10 @@ from core.errors import Conflict, DomainError, PermissionDenied
 from recruiting import importer, services
 from recruiting.models import Candidate, ImportReport, Job, Stage
 from recruiting.serializers import (
-    CandidateSerializer, ImportReportSerializer, JobSerializer, StageEventSerializer,
+    CandidateSerializer,
+    ImportReportSerializer,
+    JobSerializer,
+    StageEventSerializer,
 )
 
 
@@ -76,10 +79,16 @@ class CandidateViewSet(viewsets.ModelViewSet):
     serializer_class = CandidateSerializer
 
     ORDERINGS = {
-        "name": "full_name", "-name": "-full_name", "updated": "updated_at", "-updated": "-updated_at",
-        "notice": "notice_period_days", "-notice": "-notice_period_days",
-        "ctc": "expected_ctc_lpa", "-ctc": "-expected_ctc_lpa",
-        "experience": "experience_years", "-experience": "-experience_years",
+        "name": "full_name",
+        "-name": "-full_name",
+        "updated": "updated_at",
+        "-updated": "-updated_at",
+        "notice": "notice_period_days",
+        "-notice": "-notice_period_days",
+        "ctc": "expected_ctc_lpa",
+        "-ctc": "-expected_ctc_lpa",
+        "experience": "experience_years",
+        "-experience": "-experience_years",
     }
 
     def get_queryset(self):
@@ -87,8 +96,11 @@ class CandidateViewSet(viewsets.ModelViewSet):
         p = self.request.query_params
         if q := p.get("q", "").strip():
             qs = qs.filter(
-                Q(full_name__icontains=q) | Q(email__icontains=q) | Q(skills__icontains=q)
-                | Q(current_company__icontains=q) | Q(location__icontains=q)
+                Q(full_name__icontains=q)
+                | Q(email__icontains=q)
+                | Q(skills__icontains=q)
+                | Q(current_company__icontains=q)
+                | Q(location__icontains=q)
             )
         if job := p.get("job"):
             qs = qs.filter(job_id=job)
@@ -105,7 +117,9 @@ class CandidateViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         changes = {k: v for k, v in request.data.items() if k != "version"}
         candidate, _ = services.update_candidate(
-            candidate_id=int(kwargs["pk"]), changes=changes, actor=request.user,
+            candidate_id=int(kwargs["pk"]),
+            changes=changes,
+            actor=request.user,
             expected_version=_version_from(request),
         )
         return Response(self.get_serializer(candidate).data)
@@ -123,7 +137,9 @@ class CandidateViewSet(viewsets.ModelViewSet):
         if to_stage not in Stage.values:
             raise DomainError(f"Unknown stage '{to_stage}'. Use one of: {', '.join(Stage.values)}.")
         candidate, _ = services.update_candidate(
-            candidate_id=int(pk), changes={"stage": to_stage}, actor=request.user,
+            candidate_id=int(pk),
+            changes={"stage": to_stage},
+            actor=request.user,
             expected_version=_version_from(request),
         )
         return Response(self.get_serializer(candidate).data)

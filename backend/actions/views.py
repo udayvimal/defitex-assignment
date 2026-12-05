@@ -14,9 +14,24 @@ class PendingActionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PendingAction
-        fields = ["id", "kind", "status", "status_label", "candidate", "candidate_name", "candidate_job",
-                  "base_version", "before", "changes", "reason", "summary", "expires_at", "decided_at",
-                  "error", "created_at"]
+        fields = [
+            "id",
+            "kind",
+            "status",
+            "status_label",
+            "candidate",
+            "candidate_name",
+            "candidate_job",
+            "base_version",
+            "before",
+            "changes",
+            "reason",
+            "summary",
+            "expires_at",
+            "decided_at",
+            "error",
+            "created_at",
+        ]
 
     def get_summary(self, obj):
         return services.describe(obj)
@@ -58,9 +73,24 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AuditLog
-        fields = ["id", "action", "action_label", "via", "via_label", "actor_name", "entity_type", "entity_id",
-                  "entity_label", "before", "after", "pending_action", "undo_of", "undone", "can_undo",
-                  "created_at"]
+        fields = [
+            "id",
+            "action",
+            "action_label",
+            "via",
+            "via_label",
+            "actor_name",
+            "entity_type",
+            "entity_id",
+            "entity_label",
+            "before",
+            "after",
+            "pending_action",
+            "undo_of",
+            "undone",
+            "can_undo",
+            "created_at",
+        ]
 
     def get_undone(self, obj):
         return hasattr(obj, "undone_by") and obj.undone_by is not None

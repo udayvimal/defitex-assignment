@@ -10,11 +10,16 @@ URL = "/api/candidates/"
 
 
 def payload(job, **extra):
-    return {"full_name": "Tara Sen", "email": "Tara@Example.com", "job": job.id, "phone": "98300 98300",
-            "notice_period_days": 15, **extra}
+    return {
+        "full_name": "Tara Sen",
+        "email": "Tara@Example.com",
+        "job": job.id,
+        "phone": "98300 98300",
+        "notice_period_days": 15,
+        **extra,
+    }
 
 
-# ------------------------------------------------------------------- create
 def test_recruiter_creates_candidate_on_own_job(client_for, jobs):
     res = client_for("riya").post(URL, payload(jobs["backend"]), format="json")
     assert res.status_code == 201, res.data
@@ -37,13 +42,21 @@ def test_viewer_cannot_create(client_for, jobs):
 
 def test_unauthenticated_is_rejected(jobs):
     from rest_framework.test import APIClient
+
     assert APIClient().get(URL).status_code == 401
 
 
-@pytest.mark.parametrize("field, value", [
-    ("email", "not-an-email"), ("notice_period_days", 500), ("expected_ctc_lpa", -1),
-    ("phone", "12ab"), ("full_name", "A"), ("experience_years", 99),
-])
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("email", "not-an-email"),
+        ("notice_period_days", 500),
+        ("expected_ctc_lpa", -1),
+        ("phone", "12ab"),
+        ("full_name", "A"),
+        ("experience_years", 99),
+    ],
+)
 def test_validation_errors(client_for, jobs, field, value):
     res = client_for("riya").post(URL, payload(jobs["backend"], **{field: value}), format="json")
     assert res.status_code == 400
@@ -55,16 +68,14 @@ def test_duplicate_email_is_rejected(client_for, jobs, candidate):
     assert res.status_code == 400 and "email" in res.data["fields"]
 
 
-# ------------------------------------------------------------- read / filter
 def test_list_search_and_filters(client_for, candidate, design_candidate):
-    client = client_for("guest")  # viewers can read everything
+    client = client_for("guest")
     assert client.get(URL).data["count"] == 2
     assert client.get(URL, {"q": "nisha"}).data["count"] == 1
     assert client.get(URL, {"stage": "screening,offer"}).data["results"][0]["full_name"] == "Aarav Sharma"
 
 
 def test_join_within_days_uses_available_from_over_notice(client_for, candidate, design_candidate):
-    # Aarav: 30 days notice. Nisha: immediate. Give Aarav a known date 5 days out.
     candidate.available_from = timezone.localdate() + timedelta(days=5)
     candidate.save()
     names = [c["full_name"] for c in client_for("guest").get(URL, {"join_within_days": 7}).data["results"]]
@@ -73,7 +84,6 @@ def test_join_within_days_uses_available_from_over_notice(client_for, candidate,
     assert names == ["Nisha Reddy"]
 
 
-# ------------------------------------------------------------------- update
 def test_update_bumps_version_and_audits(client_for, candidate):
     res = client_for("riya").patch(f"{URL}{candidate.id}/", {"notes": "Great call", "version": 1}, format="json")
     assert res.status_code == 200
@@ -108,7 +118,6 @@ def test_recruiter_cannot_edit_other_recruiters_candidate(client_for, design_can
     assert res.status_code == 403
 
 
-# ------------------------------------------------------------------- stages
 def move(client, cand, to, version=1):
     return client.post(f"{URL}{cand.id}/move/", {"to_stage": to, "version": version}, format="json")
 
@@ -147,7 +156,6 @@ def test_unknown_stage(client_for, candidate):
     assert move(client_for("riya"), candidate, "on_hold").status_code == 400
 
 
-# ------------------------------------------------------------------- delete
 def test_delete_keeps_snapshot_in_audit(client_for, candidate):
     res = client_for("riya").delete(f"{URL}{candidate.id}/?version=1")
     assert res.status_code == 204
@@ -159,7 +167,6 @@ def test_viewer_cannot_delete(client_for, candidate):
     assert client_for("guest").delete(f"{URL}{candidate.id}/?version=1").status_code == 403
 
 
-# --------------------------------------------------------------------- jobs
 def test_jobs_list_has_stage_counts(client_for, candidate, design_candidate):
     data = client_for("guest").get("/api/jobs/").data
     backend = next(j for j in data if j["title"] == "Senior Backend Engineer")
@@ -177,5 +184,6 @@ def test_job_with_candidates_cannot_be_deleted(client_for, candidate):
 
 def test_health_is_public(db):
     from rest_framework.test import APIClient
+
     res = APIClient().get("/health")
     assert res.status_code == 200 and res.data["db"]["ok"] is True

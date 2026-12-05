@@ -31,9 +31,7 @@ class AuditLog(models.Model):
     pending_action = models.ForeignKey(
         "PendingAction", null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_entries"
     )
-    undo_of = models.OneToOneField(
-        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="undone_by"
-    )
+    undo_of = models.OneToOneField("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="undone_by")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -44,16 +42,7 @@ class AuditLog(models.Model):
 
 
 class PendingAction(models.Model):
-    """A change the assistant proposed. Nothing is written until a human approves it.
-
-    State machine (see ARCHITECTURE.md):
-
-        PROPOSED --approve--> EXECUTED --undo--> UNDONE
-           |---reject-------> REJECTED
-           |---record changed since proposal--> STALE
-           |---not approved within TTL------> EXPIRED
-           |---approver lacks permission----> FAILED
-    """
+    """A change the assistant proposed. Nothing is written until a human approves it."""
 
     class Status(models.TextChoices):
         PROPOSED = "proposed", "Waiting for approval"
@@ -77,8 +66,6 @@ class PendingAction(models.Model):
     changes = models.JSONField(help_text="New values, field -> value")
     reason = models.CharField(max_length=300, blank=True)
     proposed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
-    # Single-use secret sent to the browser only. The model never sees it, so even
-    # a manipulated model cannot approve its own proposal.
     approval_token = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     decided_by = models.ForeignKey(

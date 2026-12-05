@@ -1,9 +1,5 @@
-"""CSV import in two steps: preview (clean + report, writes nothing) then commit.
+"""CSV import in two steps: preview (clean + report, writes nothing) then commit."""
 
-The recruiter sees exactly what will be imported, fixed, merged and rejected
-before a single row lands in the database: the same "human approves the
-change" idea the assistant follows.
-"""
 from django.db import transaction
 
 from actions.models import AuditLog
@@ -24,8 +20,7 @@ def preview(*, content: bytes, filename: str, actor) -> ImportReport:
         raise DomainError(f"Could not read the CSV: {exc}")
 
     existing = set(
-        Candidate.objects.filter(email__in=[r.data["email"] for r in results if r.data])
-        .values_list("email", flat=True)
+        Candidate.objects.filter(email__in=[r.data["email"] for r in results if r.data]).values_list("email", flat=True)
     )
     job_by_id = {j.id: j for j in Job.objects.filter(id__in=jobs.values())}
     for r in results:
@@ -41,8 +36,10 @@ def preview(*, content: bytes, filename: str, actor) -> ImportReport:
             r.errors.append(job_ok.reason)
 
     return ImportReport.objects.create(
-        filename=filename[:200], uploaded_by=actor,
-        summary=csv_cleaner.summarize(results), rows=[r.as_dict() for r in results],
+        filename=filename[:200],
+        uploaded_by=actor,
+        summary=csv_cleaner.summarize(results),
+        rows=[r.as_dict() for r in results],
     )
 
 
@@ -65,8 +62,13 @@ def commit(*, report_id: int, actor) -> ImportReport:
     report.summary = {**report.summary, "imported": len(created)}
     report.save()
     AuditLog.objects.create(
-        actor=actor, action=AuditLog.Action.IMPORT, via=AuditLog.Via.IMPORT, entity_type="import",
-        entity_id=report.pk, entity_label=report.filename, before=None,
+        actor=actor,
+        action=AuditLog.Action.IMPORT,
+        via=AuditLog.Via.IMPORT,
+        entity_type="import",
+        entity_id=report.pk,
+        entity_label=report.filename,
+        before=None,
         after={"imported": len(created), "candidate_ids": created},
     )
     return report

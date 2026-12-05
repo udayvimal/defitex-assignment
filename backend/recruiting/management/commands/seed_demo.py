@@ -1,8 +1,5 @@
-"""Create demo users and jobs, then load data/messy_candidates.csv through the real cleaner.
+"""Create demo users and jobs, then load data/messy_candidates.csv through the real cleaner."""
 
-    python manage.py seed_demo          # only seeds an empty database
-    python manage.py seed_demo --reset  # wipes candidates/jobs/audit first (local use only)
-"""
 import os
 
 from django.conf import settings
@@ -71,19 +68,23 @@ class Command(BaseCommand):
                 Job.objects.get_or_create(
                     title=title,
                     defaults={
-                        "team": team, "location": location, "status": status,
-                        "recruiter": users[recruiter], "hiring_manager": hiring_manager,
+                        "team": team,
+                        "location": location,
+                        "status": status,
+                        "recruiter": users[recruiter],
+                        "hiring_manager": hiring_manager,
                         "description": f"{title} in the {team} team, based in {location}.",
                     },
                 )
 
-        # The hiring manager is on every job, so the import is not blocked by ownership.
         report = importer.preview(content=CSV_PATH.read_bytes(), filename=CSV_PATH.name, actor=hiring_manager)
         importer.commit(report_id=report.pk, actor=hiring_manager)
         report.refresh_from_db()
         policy = policy_services.ingest(
             filename=POLICY_PATH.name, content=POLICY_PATH.read_bytes(), actor=hiring_manager
         )
-        self.stdout.write(self.style.SUCCESS(
-            f"Seeded. CSV summary: {report.summary}. Policy '{policy.title}': {policy.chunks.count()} chunks."
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Seeded. CSV summary: {report.summary}. Policy '{policy.title}': {policy.chunks.count()} chunks."
+            )
+        )

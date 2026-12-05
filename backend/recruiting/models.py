@@ -14,9 +14,6 @@ class Stage(models.TextChoices):
     REJECTED = "rejected", "Rejected"
 
 
-# Allowed moves. A candidate goes forward one step at a time, can be rejected
-# from any open stage, and a rejected candidate can be re-opened.
-# Hired is final: undoing a hire goes through the audit log's undo, not a move.
 TRANSITIONS: dict[str, set[str]] = {
     Stage.APPLIED: {Stage.SCREENING, Stage.REJECTED},
     Stage.SCREENING: {Stage.INTERVIEW, Stage.REJECTED},
@@ -71,8 +68,6 @@ class Candidate(models.Model):
     )
     source = models.CharField(max_length=60, blank=True)
     notes = models.TextField(blank=True)
-    # Optimistic concurrency: bumped on every write. A change based on an older
-    # version is refused (HTTP 409) instead of silently overwriting newer data.
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -85,11 +80,7 @@ class Candidate(models.Model):
         return self.full_name
 
     def earliest_join_date(self, today: date | None = None) -> date | None:
-        """Best estimate of when this person could start.
-
-        A known date wins. Otherwise we assume notice starts today, which is the
-        honest worst case for someone who has not resigned yet.
-        """
+        """Best estimate of when this person could start."""
         if self.available_from:
             return self.available_from
         if self.notice_period_days is None:

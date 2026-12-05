@@ -1,4 +1,5 @@
 """Django settings. Everything environment-specific comes from env vars (see .env.example)."""
+
 import os
 from pathlib import Path
 
@@ -69,7 +70,6 @@ TEMPLATES = [
     }
 ]
 
-# An empty DATABASE_URL (as in .env.example) means "use local SQLite".
 DATABASES = {
     "default": dj_database_url.parse(
         os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600
@@ -93,24 +93,19 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "core.views.Pagination",
     "PAGE_SIZE": 25,
     "EXCEPTION_HANDLER": "core.errors.exception_handler",
 }
 
-CORS_ALLOWED_ORIGINS = env_list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-)
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
-# Uploads: CSV imports and policy documents are small text files.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
-# LLM (provider-agnostic, OpenAI-compatible chat completions API)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq")
 LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "")
 
-# How long an agent proposal stays approvable.
 PENDING_ACTION_TTL_MINUTES = int(os.getenv("PENDING_ACTION_TTL_MINUTES", "15"))

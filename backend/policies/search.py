@@ -1,13 +1,5 @@
-"""BM25 keyword search over policy chunks, in plain Python.
+"""BM25 keyword search over policy chunks, in plain Python."""
 
-Why not embeddings: a vector model means PyTorch or a paid API call per query,
-and Render's free tier has 512 MB of RAM. Policy questions use the policy's own
-words ("notice", "buyout", "referral"), which keyword search handles well, and
-every match can be explained by pointing at the shared words.
-
-The corpus is a few hundred chunks at most, so scoring them on each query is
-fast enough (well under 10 ms) and there is no index to keep in sync.
-"""
 from __future__ import annotations
 
 import math
@@ -19,26 +11,106 @@ from policies.models import PolicyChunk
 
 K1 = 1.5
 B = 0.75
-# Below this, a "match" is a single common word and not worth citing.
 MIN_SCORE = 1.5
 
-STOPWORDS = frozenset("""
-a an and are as at be been but by can could do does for from had has have how i if in into is it its
-may me must my no not of on or our should so than that the their them then there these they this to
-up was we what when where which who whom why will with would you your about any all also each other
-only per same such very within without
-""".split())
+STOPWORDS = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "been",
+        "but",
+        "by",
+        "can",
+        "could",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "how",
+        "i",
+        "if",
+        "in",
+        "into",
+        "is",
+        "it",
+        "its",
+        "may",
+        "me",
+        "must",
+        "my",
+        "no",
+        "not",
+        "of",
+        "on",
+        "or",
+        "our",
+        "should",
+        "so",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "to",
+        "up",
+        "was",
+        "we",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "whom",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+        "about",
+        "any",
+        "all",
+        "also",
+        "each",
+        "other",
+        "only",
+        "per",
+        "same",
+        "such",
+        "very",
+        "within",
+        "without",
+    ]
+)
 
-# A few synonyms recruiters actually use, mapped onto the policy's vocabulary.
 SYNONYMS = {
-    "salary": ["compensation", "fixed"], "pay": ["compensation", "paid"], "ctc": ["compensation", "salary"],
-    "bonus": ["bonus", "referral"], "joining": ["join"], "start": ["join", "joining"],
-    "hire": ["hired"], "hiring": ["hired"], "bgv": ["background", "verification"],
+    "salary": ["compensation", "fixed"],
+    "pay": ["compensation", "paid"],
+    "ctc": ["compensation", "salary"],
+    "bonus": ["bonus", "referral"],
+    "joining": ["join"],
+    "start": ["join", "joining"],
+    "hire": ["hired"],
+    "hiring": ["hired"],
+    "bgv": ["background", "verification"],
 }
 
 
 def _stem(word: str) -> str:
-    if word.endswith(("us", "ss")):  # bonus, status, process: not plurals
+    if word.endswith(("us", "ss")):
         return word
     for suffix in ("ing", "ed", "es", "s"):
         if word.endswith(suffix) and len(word) - len(suffix) >= 4:
@@ -74,7 +146,7 @@ def search(query: str, limit: int = 4, chunks=None) -> list[Hit]:
     n = len(docs)
 
     hits = []
-    for chunk, tf in zip(chunks, docs):
+    for chunk, tf in zip(chunks, docs, strict=False):
         length = sum(tf.values())
         score, matched = 0.0, []
         for term in set(terms):

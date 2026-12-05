@@ -13,7 +13,7 @@ MAX_CHARS = 4000
 
 
 class ChatThrottle(UserRateThrottle):
-    rate = "30/min"  # each message can cost several LLM calls
+    rate = "30/min"
 
 
 def _history(request) -> list[dict]:
@@ -55,7 +55,7 @@ def chat_stream(request):
     def events():
         for event in loop.run_events(user, history):
             yield f"data: {json.dumps(event, default=str)}\n\n"
-        yield "data: {\"type\": \"done\"}\n\n"
+        yield 'data: {"type": "done"}\n\n'
 
     response = StreamingHttpResponse(events(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"

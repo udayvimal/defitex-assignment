@@ -1,18 +1,5 @@
-"""Propose -> approve/reject -> undo. The safety gate for every change the assistant suggests.
+"""Propose -> approve/reject -> undo. The safety gate for every change the assistant suggests."""
 
-Guarantees, each covered by tests:
-  * The assistant can only *propose*. The only code path that applies a
-    proposal is `approve`, called from an HTTP endpoint by a signed-in human.
-  * `approve` needs the proposal's single-use token. The token goes to the
-    browser, never to the model.
-  * Permissions are checked when proposing AND again when approving (roles may
-    have changed in between).
-  * If the record changed after the proposal (version mismatch), approval
-    fails with STALE instead of overwriting newer data.
-  * Approving twice (double click, retry) returns the first result and does
-    not write twice.
-  * Every executed change can be undone from the audit log.
-"""
 from __future__ import annotations
 
 import secrets
@@ -62,7 +49,6 @@ def propose(*, user, candidate_id: int, kind: str, changes: dict, reason: str = 
     if not decision:
         raise ProposalRefused(decision.reason)
 
-    # Validate values exactly like the API would, without saving anything.
     try:
         validated = recruiting.validate_changes(candidate, changes)
     except DomainError as exc:
@@ -79,13 +65,25 @@ def propose(*, user, candidate_id: int, kind: str, changes: dict, reason: str = 
         raise ProposalRefused("The record already has these values; nothing to change.")
 
     action = PendingAction.objects.create(
-        kind=kind, candidate=candidate, base_version=candidate.version, before=before, changes=after,
-        reason=reason[:300], proposed_by=user, approval_token=secrets.token_urlsafe(32),
+        kind=kind,
+        candidate=candidate,
+        base_version=candidate.version,
+        before=before,
+        changes=after,
+        reason=reason[:300],
+        proposed_by=user,
+        approval_token=secrets.token_urlsafe(32),
         expires_at=timezone.now() + timedelta(minutes=settings.PENDING_ACTION_TTL_MINUTES),
     )
     AuditLog.objects.create(
-        actor=user, action=AuditLog.Action.PROPOSE, via=AuditLog.Via.AGENT, entity_type="candidate",
-        entity_id=candidate.pk, entity_label=candidate.full_name, before=before, after=after,
+        actor=user,
+        action=AuditLog.Action.PROPOSE,
+        via=AuditLog.Via.AGENT,
+        entity_type="candidate",
+        entity_id=candidate.pk,
+        entity_label=candidate.full_name,
+        before=before,
+        after=after,
         pending_action=action,
     )
     return action
@@ -114,16 +112,12 @@ def _finish(action: PendingAction, status: str, user, error: str = ""):
 
 
 def approve(*, action_id: int, token: str | None, user) -> tuple[PendingAction, bool]:
-    """Apply the proposal. Returns (action, already_done).
-
-    A failed approval still records why (STALE / EXPIRED / FAILED), so the
-    error is raised only after that status is committed.
-    """
+    """Apply the proposal. Returns (action, already_done)."""
     with transaction.atomic():
         action = _lock(action_id, user)
         _check_token(action, token)
         if action.status == PendingAction.Status.EXECUTED:
-            return action, True  # idempotent: a double click does not write twice
+            return action, True
         if action.status != PendingAction.Status.PROPOSED:
             error = Conflict(f"This proposal is {action.get_status_display().lower()}.", status=action.status)
         elif timezone.now() > action.expires_at:
@@ -132,8 +126,12 @@ def approve(*, action_id: int, token: str | None, user) -> tuple[PendingAction, 
         else:
             try:
                 recruiting.update_candidate(
-                    candidate_id=action.candidate_id, changes=action.changes, actor=user,
-                    expected_version=action.base_version, via=AuditLog.Via.AGENT, pending_action=action,
+                    candidate_id=action.candidate_id,
+                    changes=action.changes,
+                    actor=user,
+                    expected_version=action.base_version,
+                    via=AuditLog.Via.AGENT,
+                    pending_action=action,
                 )
             except StaleVersion:
                 _finish(action, PendingAction.Status.STALE, user, "Record changed after the proposal.")
@@ -160,9 +158,15 @@ def reject(*, action_id: int, token: str | None, user) -> PendingAction:
         raise Conflict(f"This proposal is already {action.get_status_display().lower()}.", status=action.status)
     _finish(action, PendingAction.Status.REJECTED, user)
     AuditLog.objects.create(
-        actor=user, action=AuditLog.Action.REJECT, via=AuditLog.Via.AGENT, entity_type="candidate",
-        entity_id=action.candidate_id, entity_label=action.candidate.full_name,
-        before=action.before, after=action.changes, pending_action=action,
+        actor=user,
+        action=AuditLog.Action.REJECT,
+        via=AuditLog.Via.AGENT,
+        entity_type="candidate",
+        entity_id=action.candidate_id,
+        entity_label=action.candidate.full_name,
+        before=action.before,
+        after=action.changes,
+        pending_action=action,
     )
     return action
 
@@ -185,9 +189,14 @@ def undo(*, entry_id: int, user) -> AuditLog:
         restore["job"] = restore.pop("job_id")
     try:
         _, undo_entry = recruiting.update_candidate(
-            candidate_id=entry.entity_id, changes=restore, actor=user,
-            expected_version=entry.after["version"], enforce_transitions=False,
-            action=AuditLog.Action.UNDO, undo_of=entry, pending_action=entry.pending_action,
+            candidate_id=entry.entity_id,
+            changes=restore,
+            actor=user,
+            expected_version=entry.after["version"],
+            enforce_transitions=False,
+            action=AuditLog.Action.UNDO,
+            undo_of=entry,
+            pending_action=entry.pending_action,
         )
     except StaleVersion:
         raise StaleVersion("The candidate changed again after this edit. Undo the later change first.")

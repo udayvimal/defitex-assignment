@@ -1,9 +1,5 @@
-"""Split a policy document into small, citable chunks.
+"""Split a policy document into small, citable chunks."""
 
-A numbered clause ("3.2 For notice periods ...") becomes its own chunk, so the
-assistant can cite "§3.2" instead of a vague "the policy says". Unnumbered
-text is grouped into paragraphs of up to MAX_CHARS under its heading.
-"""
 from __future__ import annotations
 
 import io
@@ -38,10 +34,9 @@ def _paragraphs(text: str) -> list[str]:
     for line in text.replace("\r\n", "\n").split("\n"):
         stripped = line.strip()
         starts_block = bool(HEADING_RE.match(stripped) or CLAUSE_RE.match(stripped))
-        if not stripped or starts_block:
-            if current:
-                out.append(" ".join(current))
-                current = []
+        if (not stripped or starts_block) and current:
+            out.append(" ".join(current))
+            current = []
         if stripped:
             current.append(stripped)
             if HEADING_RE.match(stripped):
@@ -77,7 +72,7 @@ def chunk_document(text: str, title: str = "Document") -> list[dict]:
         clause = CLAUSE_RE.match(para)
         if clause:
             flush()
-            chunks.append({"section": f"§{clause.group(1)} {heading}", "text": para[clause.end():].strip()})
+            chunks.append({"section": f"§{clause.group(1)} {heading}", "text": para[clause.end() :].strip()})
             continue
         if sum(len(b) for b in buffer) + len(para) > MAX_CHARS:
             flush()

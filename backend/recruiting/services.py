@@ -1,10 +1,5 @@
-"""The single write path for candidates and jobs.
+"""The single write path for candidates and jobs."""
 
-The REST API, the agent's approved actions, undo and the CSV import all call
-these functions. That is what makes the safety rules hold everywhere: version
-checks, permission checks, stage-transition rules and the audit log are applied
-here, once, and nowhere else.
-"""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -21,9 +16,21 @@ from recruiting.models import TRANSITIONS, Candidate, Job, Stage, StageEvent
 from recruiting.serializers import CandidateSerializer
 
 SNAPSHOT_FIELDS = [
-    "full_name", "email", "phone", "location", "current_company", "skills",
-    "experience_years", "job_id", "stage", "notice_period_days", "available_from",
-    "expected_ctc_lpa", "source", "notes", "version",
+    "full_name",
+    "email",
+    "phone",
+    "location",
+    "current_company",
+    "skills",
+    "experience_years",
+    "job_id",
+    "stage",
+    "notice_period_days",
+    "available_from",
+    "expected_ctc_lpa",
+    "source",
+    "notes",
+    "version",
 ]
 
 
@@ -71,8 +78,14 @@ def create_candidate(*, data: dict, actor, via: str = AuditLog.Via.UI) -> Candid
     candidate = Candidate.objects.create(**validated)
     StageEvent.objects.create(candidate=candidate, from_stage="", to_stage=candidate.stage, actor=actor, via=via)
     AuditLog.objects.create(
-        actor=actor, action=AuditLog.Action.CREATE, via=via, entity_type="candidate",
-        entity_id=candidate.pk, entity_label=candidate.full_name, before=None, after=snapshot(candidate),
+        actor=actor,
+        action=AuditLog.Action.CREATE,
+        via=via,
+        entity_type="candidate",
+        entity_id=candidate.pk,
+        entity_label=candidate.full_name,
+        before=None,
+        after=snapshot(candidate),
     )
     return candidate
 
@@ -90,10 +103,7 @@ def update_candidate(
     undo_of: AuditLog | None = None,
     pending_action=None,
 ) -> tuple[Candidate, AuditLog | None]:
-    """Apply a partial update. Returns (candidate, audit entry or None if nothing changed).
-
-    Raises StaleVersion (409) if the record changed since the caller read it.
-    """
+    """Apply a partial update. Returns (candidate, audit entry or None if nothing changed)."""
     try:
         candidate = Candidate.objects.select_for_update().select_related("job").get(pk=candidate_id)
     except Candidate.DoesNotExist:
@@ -137,11 +147,16 @@ def update_candidate(
         )
     after = snapshot(candidate)
     audit = AuditLog.objects.create(
-        actor=actor, action=action, via=via, entity_type="candidate", entity_id=candidate.pk,
+        actor=actor,
+        action=action,
+        via=via,
+        entity_type="candidate",
+        entity_id=candidate.pk,
         entity_label=candidate.full_name,
-        before={f: before[f] for f in changed + ["version"]},
-        after={f: after[f] for f in changed + ["version"]},
-        undo_of=undo_of, pending_action=pending_action,
+        before={f: before[f] for f in [*changed, "version"]},
+        after={f: after[f] for f in [*changed, "version"]},
+        undo_of=undo_of,
+        pending_action=pending_action,
     )
     return candidate, audit
 
@@ -153,23 +168,39 @@ def delete_candidate(*, candidate_id: int, actor, expected_version: int | None) 
     if expected_version is not None and candidate.version != expected_version:
         raise StaleVersion(f"{candidate.full_name} changed since you loaded it. Reload first.")
     AuditLog.objects.create(
-        actor=actor, action=AuditLog.Action.DELETE, via=AuditLog.Via.UI, entity_type="candidate",
-        entity_id=candidate.pk, entity_label=candidate.full_name, before=snapshot(candidate), after=None,
+        actor=actor,
+        action=AuditLog.Action.DELETE,
+        via=AuditLog.Via.UI,
+        entity_type="candidate",
+        entity_id=candidate.pk,
+        entity_label=candidate.full_name,
+        before=snapshot(candidate),
+        after=None,
     )
     candidate.delete()
 
 
 def job_snapshot(job: Job) -> dict:
     return {
-        "title": job.title, "team": job.team, "location": job.location, "status": job.status,
-        "recruiter_id": job.recruiter_id, "hiring_manager_id": job.hiring_manager_id,
+        "title": job.title,
+        "team": job.team,
+        "location": job.location,
+        "status": job.status,
+        "recruiter_id": job.recruiter_id,
+        "hiring_manager_id": job.hiring_manager_id,
     }
 
 
 def audit_job(actor, action: str, job: Job, before: dict | None):
     AuditLog.objects.create(
-        actor=actor, action=action, via=AuditLog.Via.UI, entity_type="job", entity_id=job.pk,
-        entity_label=job.title, before=before, after=job_snapshot(job) if action != "delete" else None,
+        actor=actor,
+        action=action,
+        via=AuditLog.Via.UI,
+        entity_type="job",
+        entity_id=job.pk,
+        entity_label=job.title,
+        before=before,
+        after=job_snapshot(job) if action != "delete" else None,
     )
 
 

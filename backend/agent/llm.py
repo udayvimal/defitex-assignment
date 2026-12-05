@@ -1,9 +1,5 @@
-"""Provider-agnostic LLM client for OpenAI-compatible chat-completions APIs (Groq by default).
+"""Provider-agnostic LLM client for OpenAI-compatible chat-completions APIs (Groq by default)."""
 
-Groq, OpenAI, Together, OpenRouter, local Ollama etc. all speak this format,
-so switching provider is an env change (LLM_PROVIDER / LLM_BASE_URL /
-LLM_MODEL), not a code change. Tool calls use the standard `tools` schema.
-"""
 from __future__ import annotations
 
 import logging
@@ -16,7 +12,6 @@ from django.conf import settings
 log = logging.getLogger(__name__)
 
 PROVIDERS = {
-    # provider: (base_url, default model)
     "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "openai": ("https://api.openai.com/v1", ""),
 }
@@ -37,7 +32,7 @@ class LLMNotConfigured(LLMError):
 class ToolCall:
     id: str
     name: str
-    arguments: str  # raw JSON string, parsed by the caller so bad JSON becomes a tool error
+    arguments: str
 
 
 @dataclass
@@ -60,7 +55,6 @@ class LLMClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
-        # One connection pool per client (= per chat turn): later calls reuse the TLS connection.
         self.http = httpx.Client(timeout=TIMEOUT_SECONDS)
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
@@ -91,17 +85,16 @@ class LLMClient:
                 if res.status_code == 200:
                     return res.json()
                 last_error = f"HTTP {res.status_code}: {res.text[:200]}"
-                if res.status_code not in RETRYABLE_STATUS:
-                    # Groq returns 400 "tool_use_failed" when the model writes a malformed
-                    # tool call; that is worth one more try, other 4xx are not.
-                    if not (res.status_code == 400 and "tool_use_failed" in res.text):
-                        break
+                if res.status_code not in RETRYABLE_STATUS and not (
+                    res.status_code == 400 and "tool_use_failed" in res.text
+                ):
+                    break
                 retry_after = res.headers.get("retry-after")
                 if retry_after and retry_after.replace(".", "").isdigit():
                     time.sleep(min(float(retry_after), 10))
                     continue
             if attempt < MAX_ATTEMPTS:
-                time.sleep(2 ** (attempt - 1))  # 1s, 2s
+                time.sleep(2 ** (attempt - 1))
         log.warning("LLM call failed: %s", last_error)
         raise LLMError(f"The language model is unavailable right now ({last_error.split(':')[0]}).")
 

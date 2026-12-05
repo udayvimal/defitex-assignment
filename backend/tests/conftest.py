@@ -33,7 +33,10 @@ def jobs(users):
 @pytest.fixture
 def candidate(jobs):
     return Candidate.objects.create(
-        full_name="Aarav Sharma", email="aarav@example.com", job=jobs["backend"], stage="screening",
+        full_name="Aarav Sharma",
+        email="aarav@example.com",
+        job=jobs["backend"],
+        stage="screening",
         notice_period_days=30,
     )
 
@@ -41,7 +44,10 @@ def candidate(jobs):
 @pytest.fixture
 def design_candidate(jobs):
     return Candidate.objects.create(
-        full_name="Nisha Reddy", email="nisha@example.com", job=jobs["design"], stage="interview",
+        full_name="Nisha Reddy",
+        email="nisha@example.com",
+        job=jobs["design"],
+        stage="interview",
         notice_period_days=0,
     )
 

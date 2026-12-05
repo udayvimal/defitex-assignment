@@ -1,23 +1,11 @@
-"""Who may change what. This is the only place these rules live.
+"""Who may change what. This is the only place these rules live."""
 
-The REST API, the agent's proposal step and the approval step all call these
-functions, so the rules cannot drift between the UI and the chatbot.
-
-Rules (kept deliberately small so they can be explained in one breath):
-  * Viewers change nothing.
-  * Recruiters and hiring managers may only touch candidates on jobs they are
-    assigned to (job.recruiter or job.hiring_manager).
-  * Only a hiring manager may move someone to Hired.
-  * Only a fixed list of candidate fields is editable. The assistant gets an
-    even smaller list (AGENT_EDITABLE_FIELDS): no names, emails or phones.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from core.models import User
 
-# Fields anyone allowed to edit a candidate may change.
 EDITABLE_CANDIDATE_FIELDS = frozenset(
     {
         "full_name",
@@ -35,11 +23,7 @@ EDITABLE_CANDIDATE_FIELDS = frozenset(
     }
 )
 
-# The agent may propose changes to a smaller set: no contact details, because a
-# chatbot rewriting someone's email is the classic way data quietly goes wrong.
-AGENT_EDITABLE_FIELDS = frozenset(
-    {"notice_period_days", "available_from", "expected_ctc_lpa", "notes", "stage"}
-)
+AGENT_EDITABLE_FIELDS = frozenset({"notice_period_days", "available_from", "expected_ctc_lpa", "notes", "stage"})
 
 HIRING_MANAGER_ONLY_STAGES = frozenset({"hired"})
 
@@ -49,7 +33,7 @@ class Decision:
     allowed: bool
     reason: str = ""
 
-    def __bool__(self) -> bool:  # lets callers write `if not decision:`
+    def __bool__(self) -> bool:
         return self.allowed
 
 
@@ -82,9 +66,7 @@ def can_edit_candidate(user: User, candidate, fields=None) -> Decision:
     if not base:
         return base
     if not _is_member(user, candidate.job):
-        return Decision(
-            False, f"You are not assigned to the job '{candidate.job.title}' for {candidate.full_name}."
-        )
+        return Decision(False, f"You are not assigned to the job '{candidate.job.title}' for {candidate.full_name}.")
     if fields is not None:
         blocked = sorted(set(fields) - EDITABLE_CANDIDATE_FIELDS - {"stage"})
         if blocked:

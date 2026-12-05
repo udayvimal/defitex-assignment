@@ -4,6 +4,7 @@ from django.db import connection
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -22,9 +23,7 @@ class UserSerializer(serializers.ModelSerializer):
 @authentication_classes([])
 @permission_classes([AllowAny])
 def login(request):
-    user = authenticate(
-        username=request.data.get("username", ""), password=request.data.get("password", "")
-    )
+    user = authenticate(username=request.data.get("username", ""), password=request.data.get("password", ""))
     if user is None:
         return Response({"error": "invalid_credentials", "detail": "Wrong username or password."}, status=400)
     token, _ = Token.objects.get_or_create(user=user)
@@ -60,7 +59,7 @@ def health(request):
             cursor.execute("SELECT 1")
         body["db"] = {"ok": True, "engine": connection.vendor}
         body["counts"] = {"jobs": Job.objects.count(), "candidates": Candidate.objects.count()}
-    except Exception as exc:  # pragma: no cover - only hit when the DB is down
+    except Exception as exc:
         body["status"] = "degraded"
         body["db"] = {"ok": False, "error": str(exc)[:200]}
 
@@ -69,3 +68,11 @@ def health(request):
         "configured": bool(settings.LLM_API_KEY),
     }
     return Response(body, status=200 if body["status"] == "ok" else 503)
+
+
+class Pagination(PageNumberPagination):
+    """Default 25 per page; the pipeline board asks for up to 200 with ?page_size=."""
+
+    page_size = 25
+    page_size_query_param = "page_size"
+    max_page_size = 200

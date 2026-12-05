@@ -1,24 +1,5 @@
-"""Turn a messy recruiter spreadsheet into clean candidate rows, on purpose.
+"""Turn a messy recruiter spreadsheet into clean candidate rows, on purpose."""
 
-Every rule here is a decision, not a guess. When a value cannot be read with
-confidence we leave it blank and say so, rather than invent something. Each
-row gets a list of the fixes applied, so the import report shows exactly what
-changed and why. The rules are pure functions so each one is unit-tested.
-
-Decisions (also listed in CHOICES.md):
-  * Email is the identity of a candidate. No valid email -> row rejected. We
-    never "fix" an email (e.g. .con -> .com): a wrong guess sends offers to a
-    stranger.
-  * Duplicate emails inside one file are merged. Spreadsheets grow downwards,
-    so the later row's non-empty values win.
-  * Notice period with no unit: <= 6 means months, anything larger means days.
-    Nobody has a 3-day notice period; plenty of people write "3" for 3 months.
-  * A range ("60-90 days", "12-14 LPA") keeps the upper bound: it's the
-    conservative number for both joining date and budget.
-  * Dates are read day-first (Indian convention: 03/04/2026 = 3 April).
-  * An unknown job title rejects the row: putting a candidate in the wrong
-    pipeline is worse than asking the recruiter to fix one cell.
-"""
 from __future__ import annotations
 
 import csv
@@ -37,7 +18,6 @@ class CleanError(ValueError):
     """The value cannot be used and the row must be rejected."""
 
 
-# --------------------------------------------------------------------- headers
 HEADER_ALIASES = {
     "full_name": ["name", "full name", "candidate", "candidate name", "candidate_name"],
     "email": ["email", "e-mail", "email id", "email address", "mail"],
@@ -62,7 +42,6 @@ def normalize_header(raw: str) -> str | None:
     return _HEADER_LOOKUP.get(key)
 
 
-# ---------------------------------------------------------------- field rules
 def _blank(raw) -> bool:
     return raw is None or str(raw).strip().lower() in {"", "-", "--", "na", "n/a", "nil", "none", "?", "tbd"}
 
@@ -111,8 +90,24 @@ def clean_phone(raw: str) -> tuple[str, list[str]]:
     return "", [f"phone '{original}' is not a valid Indian mobile number, left blank"]
 
 
-_UNIT_DAYS = {"d": 1, "day": 1, "days": 1, "w": 7, "wk": 7, "wks": 7, "week": 7, "weeks": 7,
-              "m": 30, "mo": 30, "mon": 30, "mons": 30, "month": 30, "months": 30, "mnth": 30, "mnths": 30}
+_UNIT_DAYS = {
+    "d": 1,
+    "day": 1,
+    "days": 1,
+    "w": 7,
+    "wk": 7,
+    "wks": 7,
+    "week": 7,
+    "weeks": 7,
+    "m": 30,
+    "mo": 30,
+    "mon": 30,
+    "mons": 30,
+    "month": 30,
+    "months": 30,
+    "mnth": 30,
+    "mnths": 30,
+}
 _IMMEDIATE = {"immediate", "immediately", "immediate joiner", "0", "0 days", "available now", "can join immediately"}
 
 
@@ -137,12 +132,12 @@ def parse_notice(raw: str, lwd_raw: str = "", today: date | None = None) -> tupl
     if "serving" in text:
         days = (available_from - today).days if available_from else None
         if days is not None:
-            return max(days, 0), available_from, fixes + ["serving notice: days counted to last working day"]
-        return None, available_from, fixes + ["serving notice but no last working day given, left blank"]
+            return max(days, 0), available_from, [*fixes, "serving notice: days counted to last working day"]
+        return None, available_from, [*fixes, "serving notice but no last working day given, left blank"]
 
     number, is_range = _pick_number(text)
     if number is None:
-        return None, available_from, fixes + [f"notice period '{raw}' unreadable, left blank"]
+        return None, available_from, [*fixes, f"notice period '{raw}' unreadable, left blank"]
     if is_range:
         fixes.append("notice range: kept the upper bound")
     unit = re.search(r"\d\s*(days?|d|weeks?|wks?|w|months?|mons?|mnths?|mo|m)\b", text)
@@ -226,7 +221,7 @@ def parse_date(raw: str) -> tuple[date | None, list[str]]:
     if _blank(raw):
         return None, []
     text = str(raw).strip()
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):  # ISO is unambiguous; don't let dayfirst flip it
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
         try:
             return date.fromisoformat(text), []
         except ValueError:
@@ -240,12 +235,32 @@ def parse_date(raw: str) -> tuple[date | None, list[str]]:
 STAGE_SYNONYMS = {
     "applied": ["applied", "new", "sourced", "application received", "received", "fresh"],
     "screening": ["screening", "screen", "phone screen", "shortlisted", "hr round", "hr screen", "under review"],
-    "interview": ["interview", "interviewing", "tech round", "technical round", "l1", "l2", "round 1",
-                  "round 2", "onsite", "final round", "interview scheduled"],
+    "interview": [
+        "interview",
+        "interviewing",
+        "tech round",
+        "technical round",
+        "l1",
+        "l2",
+        "round 1",
+        "round 2",
+        "onsite",
+        "final round",
+        "interview scheduled",
+    ],
     "offer": ["offer", "offered", "offer sent", "offer extended", "offer made"],
     "hired": ["hired", "joined", "offer accepted", "accepted"],
-    "rejected": ["rejected", "declined", "not a fit", "not fit", "dropped", "withdrawn", "no show",
-                 "on hold - rejected", "reject"],
+    "rejected": [
+        "rejected",
+        "declined",
+        "not a fit",
+        "not fit",
+        "dropped",
+        "withdrawn",
+        "no show",
+        "on hold - rejected",
+        "reject",
+    ],
 }
 _STAGE_LOOKUP = {syn: stage for stage, syns in STAGE_SYNONYMS.items() for syn in syns}
 
@@ -260,9 +275,22 @@ def parse_stage(raw: str) -> tuple[str, list[str]]:
     return stage, ([] if key == stage else [f"stage '{str(raw).strip()}' -> {stage.title()}"])
 
 
-_TITLE_WORDS = {"sr": "senior", "snr": "senior", "jr": "junior", "eng": "engineer", "engg": "engineer",
-                "dev": "developer", "mgr": "manager", "&": "and", "fe": "frontend", "be": "backend",
-                "front-end": "frontend", "back-end": "backend", "full-stack": "fullstack", "full": "full"}
+_TITLE_WORDS = {
+    "sr": "senior",
+    "snr": "senior",
+    "jr": "junior",
+    "eng": "engineer",
+    "engg": "engineer",
+    "dev": "developer",
+    "mgr": "manager",
+    "&": "and",
+    "fe": "frontend",
+    "be": "backend",
+    "front-end": "frontend",
+    "back-end": "backend",
+    "full-stack": "fullstack",
+    "full": "full",
+}
 
 
 def normalize_title(title: str) -> str:
@@ -303,10 +331,21 @@ def clean_location(raw: str) -> tuple[str, list[str]]:
     return value, ([] if value == str(raw).strip() else [f"location '{str(raw).strip()}' -> {value}"])
 
 
-SOURCE_ALIASES = {"linkedin": "LinkedIn", "linked in": "LinkedIn", "li": "LinkedIn", "referral": "Referral",
-                  "ref": "Referral", "employee referral": "Referral", "naukri": "Naukri",
-                  "naukri.com": "Naukri", "website": "Careers page", "careers page": "Careers page",
-                  "career site": "Careers page", "agency": "Agency", "consultant": "Agency"}
+SOURCE_ALIASES = {
+    "linkedin": "LinkedIn",
+    "linked in": "LinkedIn",
+    "li": "LinkedIn",
+    "referral": "Referral",
+    "ref": "Referral",
+    "employee referral": "Referral",
+    "naukri": "Naukri",
+    "naukri.com": "Naukri",
+    "website": "Careers page",
+    "careers page": "Careers page",
+    "career site": "Careers page",
+    "agency": "Agency",
+    "consultant": "Agency",
+}
 
 
 def clean_source(raw: str) -> tuple[str, list[str]]:
@@ -330,19 +369,24 @@ def clean_skills(raw: str) -> tuple[str, list[str]]:
     return value, ([f"removed {len(parts) - len(kept)} duplicate skill(s)"] if len(kept) < len(parts) else [])
 
 
-# ------------------------------------------------------------------ row level
 @dataclass
 class RowResult:
-    row: int  # spreadsheet line number (header is line 1)
-    status: str  # ok | fixed | merged | rejected | skipped
+    row: int
+    status: str
     label: str = ""
     data: dict | None = None
     fixes: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
-        return {"row": self.row, "status": self.status, "label": self.label, "data": self.data,
-                "fixes": self.fixes, "errors": self.errors}
+        return {
+            "row": self.row,
+            "status": self.status,
+            "label": self.label,
+            "data": self.data,
+            "fixes": self.fixes,
+            "errors": self.errors,
+        }
 
 
 def clean_row(raw: dict, jobs_by_title: dict[str, int], today: date | None = None) -> tuple[dict, list[str]]:
@@ -374,17 +418,19 @@ def clean_row(raw: dict, jobs_by_title: dict[str, int], today: date | None = Non
     try:
         notice, available_from, notes = parse_notice(raw.get("notice"), raw.get("lwd"), today)
         fixes.extend(notes)
-    except CleanError as exc:  # pragma: no cover - parse_notice never raises today
+    except CleanError as exc:
         errors.append(str(exc))
         notice, available_from = None, None
     ctc = take(parse_ctc, raw.get("expected_ctc"))
     exp = take(parse_experience, raw.get("experience"))
-    data.update({
-        "notice_period_days": notice,
-        "available_from": available_from.isoformat() if available_from else None,
-        "expected_ctc_lpa": str(ctc) if ctc is not None else None,
-        "experience_years": str(exp) if exp is not None else None,
-    })
+    data.update(
+        {
+            "notice_period_days": notice,
+            "available_from": available_from.isoformat() if available_from else None,
+            "expected_ctc_lpa": str(ctc) if ctc is not None else None,
+            "experience_years": str(exp) if exp is not None else None,
+        }
+    )
     if errors:
         raise CleanError("; ".join(errors))
     return data, fixes
@@ -415,7 +461,7 @@ def read_csv(content: bytes | str) -> list[dict]:
     out = []
     for line_no, values in enumerate(rows[1:], start=2):
         record = {"_row": line_no}
-        for key, value in zip(header, values):
+        for key, value in zip(header, values, strict=False):
             if key and not (record.get(key) or "").strip():
                 record[key] = value
         out.append(record)
@@ -447,8 +493,14 @@ def clean_csv(content: bytes | str, jobs_by_title: dict[str, int], today: date |
                 f"merged duplicate from line {line}"
                 + (f"; later values kept for: {', '.join(changed)}" if changed else "")
             )
-            results.append(RowResult(line, "skipped", label=label,
-                                     fixes=[f"duplicate of line {earlier.row} (same email), merged into it"]))
+            results.append(
+                RowResult(
+                    line,
+                    "skipped",
+                    label=label,
+                    fixes=[f"duplicate of line {earlier.row} (same email), merged into it"],
+                )
+            )
             continue
 
         result = RowResult(line, "fixed" if fixes else "ok", label=data["full_name"], data=data, fixes=fixes)
