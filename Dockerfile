@@ -18,4 +18,5 @@ COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # Pre-build the demo SQLite DB so the container listens within seconds of starting.
 RUN python manage.py collectstatic --noinput -v 0 && python manage.py migrate --noinput -v 0 && python manage.py seed_demo
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo && exec gunicorn config.wsgi --worker-class gthread --threads 4 --timeout 120 --bind [::]:${PORT:-8000}"]
+# With the baked SQLite DB, start serving at once; migrate/seed at start only for an external DATABASE_URL.
+CMD ["sh", "-c", "if [ -n \"$DATABASE_URL\" ]; then python manage.py migrate --noinput && python manage.py seed_demo || exit 1; fi; exec gunicorn config.wsgi --worker-class gthread --threads 4 --timeout 120 --bind [::]:${PORT:-8000}"]
