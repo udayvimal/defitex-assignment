@@ -446,7 +446,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 | Backend | Django + DRF | FastAPI | Brief lists Django / MERN; ORM transactions + `select_for_update` make the approval gate simple and correct |
 | Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; static deploy on Vercel (served by Django in local one-command runs) |
 | Policy retrieval | BM25 in plain Python | Embeddings + vector DB | No PyTorch (free hosting tiers ≈ 512 MB); policy questions reuse policy words; every hit is explainable |
-| LLM | Groq `gpt-oss-120b` | OpenAI / Claude | Free tier, fast, strong tool calling; provider is an env change |
+| LLM | Groq `gpt-oss-120b` | Other hosted LLMs | Free tier, fast, strong tool calling; provider is an env change |
 | Write safety | Server-side PendingAction + token | UI confirm dialog | A UI check is bypassed by one `curl`; the model never holds the token |
 | Concurrency | Version number per record | Last write wins | A proposal made on old data must not overwrite newer data |
 | Chat transport | SSE over POST | WebSockets | One-way stream is enough; works with plain gunicorn threads |
