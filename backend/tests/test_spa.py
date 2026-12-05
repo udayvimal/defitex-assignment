@@ -12,11 +12,11 @@ def test_spa_routes_serve_index(client, settings, tmp_path):
 
 
 @pytest.mark.django_db
-def test_spa_missing_build_explains_how_to_build(client, settings, tmp_path):
+def test_api_only_deploy_explains_itself(client, settings, tmp_path):
     settings.FRONTEND_DIST = tmp_path
     response = client.get("/")
-    assert response.status_code == 503
-    assert b"run.py" in response.content
+    assert response.status_code == 404
+    assert b"/health" in response.content and b"run.py" in response.content
 
 
 @pytest.mark.django_db

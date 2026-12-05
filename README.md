@@ -17,8 +17,8 @@
 
 | | Link |
 |---|---|
-| 🌐 **Live App** | `https://<your-app>.onrender.com` *(add after deploy)* |
-| 📘 **API Health** | `https://<your-app>.onrender.com/health` |
+| 🌐 **Live App** | `https://<your-app>.vercel.app` *(add after deploy)* |
+| 📘 **API Health** | `https://<your-api>.onrender.com/health` |
 | 📐 **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 🧠 **Approach** | [APPROACH.md](APPROACH.md) |
 | ⚖ **Key Choices** | [CHOICES.md](CHOICES.md) |
@@ -166,7 +166,7 @@ The deterministic safety properties are also covered by pytest (no LLM needed): 
 ## Verify It Yourself
 
 ```bash
-API=https://<your-app>.onrender.com     # or http://localhost:8000
+API=https://<your-api>.onrender.com     # or http://localhost:8000
 
 # Health: DB, record counts, LLM readiness
 curl $API/health
@@ -313,18 +313,34 @@ npm run dev                                          # http://localhost:5173
 
 ## Deployment
 
-### Render (one service: app + API)
+Backend on **Render**, frontend on **Vercel**. Deploy the backend first, because the frontend needs its URL.
 
-1. Render → **New → Blueprint** → pick this repo. `render.yaml` builds the `Dockerfile`, which builds the React app and serves it from Django.
-2. When asked, set `LLM_API_KEY` (your Groq key). `DATABASE_URL` is optional: paste a free **Neon** Postgres URL to keep changes across restarts; leave it empty and SQLite is re-seeded with the demo data on every restart.
-3. Deploy. The start command runs migrations and seeds the demo data once.
+### 1. Backend → Render
+
+1. Render → **New → Blueprint** → pick this repo. `render.yaml` creates `defitex-hiring-desk-api` (Python, free).
+2. When asked, set:
+   - `LLM_API_KEY`: your Groq key.
+   - `DATABASE_URL`: optional. Leave empty for SQLite (re-seeded with the demo data on every restart), or paste a free **Neon** Postgres URL to keep changes.
+   - `CORS_ALLOWED_ORIGINS`: leave empty for now; set it in step 3.
+3. Deploy. The start command runs migrations and seeds the demo data once. Copy the URL, e.g. `https://defitex-hiring-desk-api.onrender.com`.
 
 > The free instance sleeps after ~15 minutes idle; the first request takes ~30–60 s. The login screen says so instead of hanging.
+
+### 2. Frontend → Vercel
+
+1. Vercel → **Add New → Project** → import this repo.
+2. **Root Directory**: `frontend` (framework preset: Vite; build and output settings stay default).
+3. Environment variable `VITE_API_URL` = the Render URL from step 1 (no trailing slash).
+4. Deploy and copy the URL, e.g. `https://defitex-assignment.vercel.app`. `vercel.json` sends every route to the SPA.
+
+### 3. Connect them
+
+Render → the service → **Environment** → `CORS_ALLOWED_ORIGINS` = the Vercel URL (no trailing slash) → **Save**. Render redeploys; the app on Vercel can now sign in.
 
 ### Verify Production Deployment
 
 ```bash
-curl https://<your-app>.onrender.com/health
+curl https://<your-api>.onrender.com/health
 # → {"status":"ok", … "counts":{"jobs":6,"candidates":49}, "llm":{"provider":"groq","configured":true}}
 ```
 
@@ -350,7 +366,7 @@ curl https://<your-app>.onrender.com/health
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:8000` | Backend base URL |
+| `VITE_API_URL` | dev: `http://localhost:8000` · build: same origin | Backend base URL; set it to the Render URL on Vercel |
 
 ---
 
@@ -369,7 +385,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 | Decision | Chosen | Alternative | Reason |
 |---|---|---|---|
 | Backend | Django + DRF | FastAPI | Brief lists Django / MERN; ORM transactions + `select_for_update` make the approval gate simple and correct |
-| Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; built once and served by Django |
+| Frontend | React + Vite + Tailwind | Next.js | Pure SPA, no SSR needed; static deploy on Vercel (served by Django in local one-command runs) |
 | Policy retrieval | BM25 in plain Python | Embeddings + vector DB | No PyTorch (Render free = 512 MB); policy questions reuse policy words; every hit is explainable |
 | LLM | Groq `gpt-oss-120b` | OpenAI / Claude | Free tier, fast, strong tool calling; provider is an env change |
 | Write safety | Server-side PendingAction + token | UI confirm dialog | A UI check is bypassed by one `curl`; the model never holds the token |

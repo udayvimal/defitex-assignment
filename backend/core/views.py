@@ -84,8 +84,9 @@ def spa(request):
     index = settings.FRONTEND_DIST / "index.html"
     if not index.is_file():
         return HttpResponse(
-            "Frontend not built. Run `python run.py` or `cd frontend && npm install && npm run build`.",
-            status=503,
+            "Hiring Desk API. The web app is deployed separately; health check at /health.\n"
+            "Running locally? `python run.py` builds the frontend and serves both on one port.",
+            status=404,
             content_type="text/plain",
         )
     return FileResponse(index.open("rb"), content_type="text/html")
