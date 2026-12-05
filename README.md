@@ -32,7 +32,7 @@
 ## Run it (one command)
 
 ```bash
-git clone <this-repo> && cd <this-repo>
+git clone https://github.com/udayvimal/defitex-assignment.git && cd defitex-assignment
 docker compose up --build        # → open http://localhost:8000
 ```
 
